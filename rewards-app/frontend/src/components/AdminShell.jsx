@@ -86,7 +86,7 @@ export default function AdminShell({ title, breadcrumb, actions, children }) {
     }`;
 
   return (
-    <div className="flex min-h-dvh bg-page">
+    <div className="admin-shell flex min-h-dvh bg-page">
       <aside
         className={`relative hidden shrink-0 border-r border-line bg-white transition-[width] lg:block ${
           collapsed ? 'w-20' : 'w-64'

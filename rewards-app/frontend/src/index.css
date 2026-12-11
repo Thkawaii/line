@@ -104,6 +104,42 @@
   }
 }
 
+/*
+ทั้งฝั่งแอดมินและฝั่งผู้ใช้ (พนักงาน): ปรับตัวอักษรเป็นสีดำทั้งหมด
+
+ปกติทั้งสองฝั่งใช้โทนสี text-slate / text-ink / text-muted (เขียว-น้ำเงินเข้มและเทา)
+ตามดีไซน์ของแอป แต่ขอปรับให้เป็นสีดำล้วน
+- .admin-shell  = root ของ AdminShell.jsx (ครอบทุกหน้า /admin/*)
+- .user-shell   = root ของ MobileShell.jsx (ครอบหน้าพนักงานที่มีแถบเมนูล่าง เช่น หน้าแรก, กิจกรรม, ของรางวัล, โปรไฟล์)
+- .auth-bg      = คลาสเดิมของหน้า Login และ Terms ที่ไม่ได้ครอบด้วย MobileShell
+กฎนี้เขียนไว้นอก @layer โดยตั้งใจ เพราะ cascade layer ของ Tailwind (base/components/utilities)
+มีลำดับต่ำกว่ากฎที่ไม่ได้อยู่ใน layer เสมอ จึงชนะ .td/.text-slate ฯลฯ ได้โดยไม่ต้องใช้ !important
+สีที่ใช้สื่อความหมาย (ปุ่ม, badge, สถานะ success/danger, ลิงก์ที่ active) ยังคงสีเดิมไว้ เพื่อไม่ให้เสียความหมาย
+*/
+.admin-shell .text-slate,
+.admin-shell .text-ink,
+.admin-shell .text-muted,
+.admin-shell .td,
+.admin-shell .label,
+.admin-shell .chip,
+.admin-shell .btn-ghost,
+.user-shell .text-slate,
+.user-shell .text-ink,
+.user-shell .text-muted,
+.user-shell .td,
+.user-shell .label,
+.user-shell .chip,
+.user-shell .btn-ghost,
+.auth-bg .text-slate,
+.auth-bg .text-ink,
+.auth-bg .text-muted,
+.auth-bg .td,
+.auth-bg .label,
+.auth-bg .chip,
+.auth-bg .btn-ghost {
+  color: #000;
+}
+
 /* ป็อปอัปแจ้งเลื่อนระดับสมาชิก */
 @keyframes levelup-fade {
   from {
