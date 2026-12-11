@@ -65,7 +65,7 @@ func SubmitFeedback(w http.ResponseWriter, r *http.Request) {
 
 	eventID, ok := web.PathID(r, "id")
 	if !ok {
-		web.Error(w, http.StatusBadRequest, "รหัสกิจกรรมไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.event.badId", "รหัสกิจกรรมไม่ถูกต้อง")
 		return
 	}
 
@@ -78,14 +78,14 @@ func SubmitFeedback(w http.ResponseWriter, r *http.Request) {
 		Comment string `json:"comment"`
 	}
 	if err := web.Decode(r, &body); err != nil {
-		web.Error(w, http.StatusBadRequest, "ข้อมูลที่ส่งมาไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.badRequest", "ข้อมูลที่ส่งมาไม่ถูกต้อง")
 		return
 	}
 
 	// ตรวจที่เซิร์ฟเวอร์ด้วย ไม่พึ่งหน้าเว็บอย่างเดียว เพราะเรียก API ตรงได้
 	for _, score := range []int{body.Q1, body.Q2, body.Q3, body.Q4, body.Q5} {
 		if score < 1 || score > 5 {
-			web.Error(w, http.StatusBadRequest, "กรุณาให้คะแนนครบทุกข้อ")
+			web.ErrorCode(w, http.StatusBadRequest, "err.feedback.incomplete", "กรุณาให้คะแนนครบทุกข้อ")
 			return
 		}
 	}
@@ -103,7 +103,7 @@ func SubmitFeedback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if allowed == nil {
-		web.Error(w, http.StatusForbidden, "ยังไม่ถึงเวลาประเมิน หรือหมดเวลาแล้ว")
+		web.ErrorCode(w, http.StatusForbidden, "err.feedback.closed", "ยังไม่ถึงเวลาประเมิน หรือหมดเวลาแล้ว")
 		return
 	}
 
@@ -118,7 +118,7 @@ func SubmitFeedback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if saved == nil {
-		web.Error(w, http.StatusConflict, "คุณประเมินกิจกรรมนี้ไปแล้ว")
+		web.ErrorCode(w, http.StatusConflict, "err.feedback.already", "คุณประเมินกิจกรรมนี้ไปแล้ว")
 		return
 	}
 

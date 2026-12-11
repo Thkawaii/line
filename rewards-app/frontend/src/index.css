@@ -172,7 +172,7 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
-  scrollbar-color: #00adb0 #e3e7e9;
+  scrollbar-color: #0db4bb #e3e7e9;
   padding-bottom: 6px;
 }
 
@@ -186,7 +186,7 @@
 }
 
 .chart-scroll::-webkit-scrollbar-thumb {
-  background: #00adb0;
+  background: #0db4bb;
   border-radius: 999px;
 }
 

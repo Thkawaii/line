@@ -66,7 +66,7 @@ func AcknowledgeAnnouncement(w http.ResponseWriter, r *http.Request) {
 
 	id, ok := web.PathID(r, "id")
 	if !ok {
-		web.Error(w, http.StatusBadRequest, "รหัสประกาศไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.announcement.badId", "รหัสประกาศไม่ถูกต้อง")
 		return
 	}
 

@@ -88,37 +88,41 @@ export default function Home() {
 
       <div className="space-y-5 px-4 py-4">
         {/* การ์ดคะแนนสะสม */}
-        <section className={`rounded-2xl p-4 shadow-card ${theme.surface}`}>
+        <section className={`rounded-2xl p-3.5 shadow-card ${theme.surface}`}>
           <div className="flex items-center gap-2.5">
-            <span className={`grid h-9 w-9 place-items-center rounded-full ${tierCircle(user.tier_color)}`}>
-              <TierIcon size={20} />
+            <span className={`grid h-8 w-8 place-items-center rounded-full ${tierCircle(user.tier_color)}`}>
+              <TierIcon size={18} />
             </span>
-            <span className={`flex-1 text-lg font-bold ${theme.title}`}>{user.tier}</span>
+            <span className={`flex-1 text-base font-bold ${theme.title}`}>{user.tier}</span>
             <Link to="/points/history" className={`flex items-center text-sm ${theme.link}`}>
               {t('home.pointsHistory')} <Icon.Next size={14} />
             </Link>
           </div>
 
-          <p className={`mt-3 text-[26px] font-bold leading-none ${theme.value}`}>
-            {num(user.points)} <span className="text-xl">{t('common.points')}</span>
-          </p>
-
           {/* คะแนนพิเศษเป็นกระเป๋าคนละใบ แสดงคู่กันตั้งแต่หน้าแรก
-              พนักงานจะได้ไม่งงว่าทำไมแลกของที่ติดไอคอนนี้ไม่ได้ทั้งที่คะแนนดูเยอะ */}
-          <p className="mt-2 flex items-center gap-1.5">
-            <SpecialPointIcon size={22} />
-            <span className={`text-base font-bold ${theme.value}`}>
-              {num(user.special_points || 0)}
-            </span>
-            <span className={`text-2xs ${theme.muted}`}>{t('points.special')}</span>
-          </p>
+              พนักงานจะได้ไม่งงว่าทำไมแลกของที่ติดไอคอนนี้ไม่ได้ทั้งที่คะแนนดูเยอะ
+
+              วางต่อท้ายคะแนนหลักในแถวเดียวกัน ของเดิมแยกคนละแถวทำให้การ์ดสูงเกินจำเป็น
+              flex-wrap กันไว้เผื่อยอดหลักแสน สองก้อนจะได้ตกบรรทัดแทนที่จะล้นขอบการ์ด */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className={`text-[22px] font-bold leading-none ${theme.value}`}>
+              {num(user.points)} <span className="text-sm">{t('common.points')}</span>
+            </p>
+            <p className="flex items-center gap-1">
+              <SpecialPointIcon size={18} />
+              <span className={`text-sm font-bold leading-none ${theme.value}`}>
+                {num(user.special_points || 0)}
+              </span>
+              <span className={`text-2xs ${theme.muted}`}>{t('points.special')}</span>
+            </p>
+          </div>
 
           {/* วันหมดอายุของคะแนนพิเศษ ขึ้นเป็นป้ายเตือนเองเมื่อใกล้ถึงกำหนด
               หน้าแรกคือหน้าที่พนักงานเปิดบ่อยที่สุด เตือนตรงนี้จึงถึงตัวคนที่ยังไม่ได้เข้าไปดูหน้าคะแนน */}
           <SpecialExpiryNote user={user} theme={theme} />
 
-          <div className="mt-3">
-            <TierProgress points={user.points} target={tierTarget} nextTier={nextTier} theme={theme} />
+          <div className="mt-2.5">
+            <TierProgress compact points={user.points} target={tierTarget} nextTier={nextTier} theme={theme} />
           </div>
         </section>
 
@@ -176,8 +180,8 @@ export default function Home() {
             <Icon.Megaphone size={22} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-bold text-ink">ประชาสัมพันธ์</span>
-            <span className="block text-2xs text-muted">อ่านข่าวสารและรับชมวิดีโอ พร้อมรับคะแนนสะสม</span>
+            <span className="block font-bold text-ink">{t('pr.title')}</span>
+            <span className="block text-2xs text-muted">{t('pr.homeSubtitle')}</span>
           </span>
           <span className="shrink-0 text-muted">
             <Icon.Next size={18} />

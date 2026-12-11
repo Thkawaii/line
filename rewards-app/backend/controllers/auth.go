@@ -28,13 +28,13 @@ type loginRequest struct {
 func Login(w http.ResponseWriter, r *http.Request) {
 	var body loginRequest
 	if err := web.Decode(r, &body); err != nil {
-		web.Error(w, http.StatusBadRequest, "ข้อมูลที่ส่งมาไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.badRequest", "ข้อมูลที่ส่งมาไม่ถูกต้อง")
 		return
 	}
 
 	identifier := strings.TrimSpace(body.Identifier)
 	if identifier == "" || body.Password == "" {
-		web.Error(w, http.StatusBadRequest, "กรอกข้อมูลให้ครบก่อนเข้าสู่ระบบ")
+		web.ErrorCode(w, http.StatusBadRequest, "err.auth.missingFields", "กรอกข้อมูลให้ครบก่อนเข้าสู่ระบบ")
 		return
 	}
 
@@ -48,18 +48,18 @@ func Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if user == nil {
-		web.Error(w, http.StatusUnauthorized, "รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusUnauthorized, "err.auth.badCredentials", "รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
 		return
 	}
 
 	hash, _ := user["password_hash"].(string)
 	if !security.CheckPassword(body.Password, hash) {
-		web.Error(w, http.StatusUnauthorized, "รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusUnauthorized, "err.auth.badCredentials", "รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")
 		return
 	}
 
 	if status, _ := user["status"].(string); status != "Active" {
-		web.Error(w, http.StatusForbidden, "บัญชีนี้ถูกระงับการใช้งาน")
+		web.ErrorCode(w, http.StatusForbidden, "err.auth.suspended", "บัญชีนี้ถูกระงับการใช้งาน")
 		return
 	}
 
@@ -80,7 +80,7 @@ func Login(w http.ResponseWriter, r *http.Request) {
 
 	if body.Role == "admin" && role != "admin" && role != "ga" &&
 		!org.IsBackOfficeSection(department) {
-		web.Error(w, http.StatusForbidden, "บัญชีนี้ไม่มีสิทธิ์เข้าหน้าผู้ดูแลระบบ")
+		web.ErrorCode(w, http.StatusForbidden, "err.auth.notAdmin", "บัญชีนี้ไม่มีสิทธิ์เข้าหน้าผู้ดูแลระบบ")
 		return
 	}
 
@@ -114,7 +114,7 @@ func Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบบัญชีนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.auth.notFound", "ไม่พบบัญชีนี้")
 		return
 	}
 
@@ -139,18 +139,18 @@ func ChangePassword(w http.ResponseWriter, r *http.Request) {
 		Next    string `json:"newPassword"`
 	}
 	if err := web.Decode(r, &body); err != nil {
-		web.Error(w, http.StatusBadRequest, "ข้อมูลที่ส่งมาไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.badRequest", "ข้อมูลที่ส่งมาไม่ถูกต้อง")
 		return
 	}
 
 	// ไม่กำหนดความยาวขั้นต่ำตามที่ตกลงกันไว้ แต่ยังกันค่าว่าง
 	// รหัสผ่านว่างแปลว่าใครก็เข้าบัญชีนี้ได้โดยไม่ต้องรู้อะไรเลย
 	if strings.TrimSpace(body.Next) == "" {
-		web.Error(w, http.StatusBadRequest, "กรอกรหัสผ่านใหม่")
+		web.ErrorCode(w, http.StatusBadRequest, "err.auth.newPasswordRequired", "กรอกรหัสผ่านใหม่")
 		return
 	}
 	if body.Current == body.Next {
-		web.Error(w, http.StatusBadRequest, "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม")
+		web.ErrorCode(w, http.StatusBadRequest, "err.auth.samePassword", "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม")
 		return
 	}
 
@@ -160,13 +160,13 @@ func ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if row == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบบัญชีนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.auth.notFound", "ไม่พบบัญชีนี้")
 		return
 	}
 
 	hash, _ := row["password_hash"].(string)
 	if !security.CheckPassword(body.Current, hash) {
-		web.Error(w, http.StatusForbidden, "รหัสผ่านเดิมไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusForbidden, "err.auth.wrongCurrentPassword", "รหัสผ่านเดิมไม่ถูกต้อง")
 		return
 	}
 

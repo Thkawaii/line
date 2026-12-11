@@ -56,7 +56,7 @@ func RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims := parse(r)
 		if claims == nil {
-			web.Error(w, http.StatusUnauthorized, "กรุณาเข้าสู่ระบบก่อนใช้งาน")
+			web.ErrorCode(w, http.StatusUnauthorized, "err.auth.required", "กรุณาเข้าสู่ระบบก่อนใช้งาน")
 			return
 		}
 		next(w, r.WithContext(context.WithValue(r.Context(), userKey, claims)))
@@ -88,12 +88,12 @@ func RequireOffice(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims := parse(r)
 		if claims == nil {
-			web.Error(w, http.StatusUnauthorized, "กรุณาเข้าสู่ระบบก่อนใช้งาน")
+			web.ErrorCode(w, http.StatusUnauthorized, "err.auth.required", "กรุณาเข้าสู่ระบบก่อนใช้งาน")
 			return
 		}
 
 		if claims.Role != "admin" && claims.Role != "ga" && !inBackOffice(claims.ID) {
-			web.Error(w, http.StatusForbidden, "บัญชีนี้ไม่มีสิทธิ์เข้าหน้าผู้ดูแลระบบ")
+			web.ErrorCode(w, http.StatusForbidden, "err.auth.notAdmin", "บัญชีนี้ไม่มีสิทธิ์เข้าหน้าผู้ดูแลระบบ")
 			return
 		}
 
@@ -120,7 +120,7 @@ func requireRole(next http.HandlerFunc, message string, roles ...string) http.Ha
 	return func(w http.ResponseWriter, r *http.Request) {
 		claims := parse(r)
 		if claims == nil {
-			web.Error(w, http.StatusUnauthorized, "กรุณาเข้าสู่ระบบก่อนใช้งาน")
+			web.ErrorCode(w, http.StatusUnauthorized, "err.auth.required", "กรุณาเข้าสู่ระบบก่อนใช้งาน")
 			return
 		}
 

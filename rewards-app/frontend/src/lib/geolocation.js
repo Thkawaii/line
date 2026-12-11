@@ -1,3 +1,5 @@
+import { distanceUnits } from './format';
+
 /**
  * ขอตำแหน่งปัจจุบันจากเบราว์เซอร์
  *
@@ -74,8 +76,18 @@ export function getPosition() {
   });
 }
 
-/** ระยะห่างแบบอ่านง่าย ใกล้ ๆ บอกเป็นเมตร ไกลแล้วบอกเป็นกิโลเมตร */
+/*
+  ระยะห่างแบบอ่านง่าย ใกล้ ๆ บอกเป็นเมตร ไกลแล้วบอกเป็นกิโลเมตร
+
+  หน่วยมาจาก distanceUnits() ใน lib/format.js ซึ่งรู้ภาษาปัจจุบันอยู่แล้ว
+  ไฟล์นี้ไม่พึ่ง React จึงอ่านคำแปลผ่าน hook ไม่ได้
+
+  ส่วนข้อความใน LocationError ด้านบนไม่ได้ถูกแสดงให้พนักงานเห็น
+  หน้าที่เรียกใช้อ่านจาก .code แล้วแปลเอง (ดู LocationIssueDialog ใน pages/user/Events.jsx)
+  ข้อความตรงนั้นจึงเป็นคำอธิบายสำหรับนักพัฒนาเวลาดู console
+*/
 export function formatDistance(meters) {
-  if (meters < 1000) return `${Math.round(meters)} เมตร`;
-  return `${(meters / 1000).toFixed(1)} กม.`;
+  const unit = distanceUnits();
+  if (meters < 1000) return `${Math.round(meters)} ${unit.meters}`;
+  return `${(meters / 1000).toFixed(1)} ${unit.km}`;
 }

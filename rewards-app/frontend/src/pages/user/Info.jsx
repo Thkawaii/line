@@ -84,7 +84,7 @@ export function NotificationsPage() {
                         <p className="mt-0.5 text-sm leading-relaxed text-muted">{item.body}</p>
                       </div>
                       <span className="shrink-0 self-end text-2xs text-muted">
-                        {clockTime(item.created_at).replace('เวลา ', '')}
+                        {clockTime(item.created_at, { bare: true })}
                       </span>
                     </li>
                   );

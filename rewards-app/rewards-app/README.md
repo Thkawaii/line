@@ -231,7 +231,7 @@ docker compose -f docker-compose.prod.yml exec backend /app/rewards-seed
 
 | ชื่อใน Tailwind | ค่า | ใช้กับ |
 | --- | --- | --- |
-| `primary` | `#00ADB0` | สีหลัก ปุ่ม หัวข้อ แถบนำทาง |
+| `primary` | `#0DB4BB` | สีหลัก ปุ่ม หัวข้อ แถบนำทาง |
 | `ink` | `#193B44` | ตัวอักษรหลัก |
 | `slate` | `#31525B` | ตัวอักษรรอง |
 | `muted` | `#71787A` | ตัวอักษรจาง |

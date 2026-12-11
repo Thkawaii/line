@@ -10,7 +10,7 @@ import { Icon } from './icons';
  * และคุมหน้าตาให้ตรงกับไฟล์ออกแบบได้ง่ายกว่า
  */
 
-export const CHART_COLORS = ['#8B5CF6', '#3B82F6', '#9AA3A3', '#00ADB0', '#FFA101'];
+export const CHART_COLORS = ['#8B5CF6', '#3B82F6', '#9AA3A3', '#0DB4BB', '#FFA101'];
 
 /*
 โครงร่วมของกราฟที่เลื่อนดูตามแกนเวลาได้
@@ -323,7 +323,7 @@ export function LineChart({ data, max = 100, suffix = '%', height = 240 }) {
           key={index}
           d={points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')}
           fill="none"
-          stroke="#00ADB0"
+          stroke="#0DB4BB"
           strokeWidth="2.5"
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -331,7 +331,7 @@ export function LineChart({ data, max = 100, suffix = '%', height = 240 }) {
       ))}
 
       {segments.flat().map((p) => (
-        <circle key={p.index} cx={p.x} cy={p.y} r="5" fill="#00ADB0" />
+        <circle key={p.index} cx={p.x} cy={p.y} r="5" fill="#0DB4BB" />
       ))}
 
       {data.map((d, i) => (
@@ -355,7 +355,7 @@ export function LineChart({ data, max = 100, suffix = '%', height = 240 }) {
           y={padding.top}
           width={slot}
           height={innerH}
-          fill={hover === i ? '#00ADB0' : 'transparent'}
+          fill={hover === i ? '#0DB4BB' : 'transparent'}
           opacity={hover === i ? 0.06 : 0}
           onMouseEnter={() => setHover(i)}
           onMouseLeave={() => setHover(null)}
@@ -377,7 +377,7 @@ export function LineChart({ data, max = 100, suffix = '%', height = 240 }) {
             {
               label: 'อัตราการเข้าร่วม',
               value: hovered.hasData === false ? 'ไม่มีกิจกรรม' : `${hovered.value}%`,
-              color: '#00ADB0',
+              color: '#0DB4BB',
             },
           ]}
         />
@@ -511,7 +511,7 @@ export function PointsChart({ data, height = 260 }) {
             <path
               d={d}
               fill="none"
-              stroke="#00ADB0"
+              stroke="#0DB4BB"
               strokeWidth="2"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -526,7 +526,7 @@ export function PointsChart({ data, height = 260 }) {
           cx={p.x}
           cy={p.y}
           r="4.5"
-          fill="#00ADB0"
+          fill="#0DB4BB"
           stroke="#FFFFFF"
           strokeWidth="1.5"
         />
@@ -553,7 +553,7 @@ export function PointsChart({ data, height = 260 }) {
           y={padding.top}
           width={slot}
           height={innerH}
-          fill={hover === i ? '#00ADB0' : 'transparent'}
+          fill={hover === i ? '#0DB4BB' : 'transparent'}
           opacity={hover === i ? 0.06 : 0}
           onMouseEnter={() => setHover(i)}
           onMouseLeave={() => setHover(null)}
@@ -576,7 +576,7 @@ export function PointsChart({ data, height = 260 }) {
                   {
                     label: 'เคลื่อนไหวรวม',
                     value: num(movement[hover]),
-                    color: '#00ADB0',
+                    color: '#0DB4BB',
                   },
                 ]
           }

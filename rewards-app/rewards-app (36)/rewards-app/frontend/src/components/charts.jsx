@@ -7,7 +7,7 @@ import { num } from '../lib/format';
  * และคุมหน้าตาให้ตรงกับไฟล์ออกแบบได้ง่ายกว่า
  */
 
-export const CHART_COLORS = ['#8B5CF6', '#3B82F6', '#9AA3A3', '#00ADB0', '#FFA101'];
+export const CHART_COLORS = ['#8B5CF6', '#3B82F6', '#9AA3A3', '#0DB4BB', '#FFA101'];
 
 /** กราฟเส้น ใช้กับแนวโน้มอัตราการเข้าร่วม */
 export function LineChart({ data, max = 100, suffix = '%', height = 220 }) {
@@ -42,10 +42,10 @@ export function LineChart({ data, max = 100, suffix = '%', height = 220 }) {
         );
       })}
 
-      <path d={path} fill="none" stroke="#00ADB0" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="#0DB4BB" strokeWidth="2.5" strokeLinejoin="round" />
 
       {points.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="4" fill="#00ADB0" />
+        <circle key={i} cx={p.x} cy={p.y} r="4" fill="#0DB4BB" />
       ))}
 
       {data.map((d, i) => (
@@ -118,7 +118,7 @@ export function PointsChart({ data, height = 220 }) {
               width={barW}
               height={padding.top + innerH - y(d.given)}
               rx="3"
-              fill="#00ADB0"
+              fill="#0DB4BB"
             />
             <rect
               x={base + 2}

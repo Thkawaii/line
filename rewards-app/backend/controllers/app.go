@@ -78,7 +78,7 @@ func Home(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบบัญชีนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.auth.notFound", "ไม่พบบัญชีนี้")
 		return
 	}
 	withExpiry(user)
@@ -275,7 +275,7 @@ func RegisterEvent(w http.ResponseWriter, r *http.Request) {
 
 	eventID, ok := web.PathID(r, "id")
 	if !ok {
-		web.Error(w, http.StatusBadRequest, "รหัสกิจกรรมไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.event.badId", "รหัสกิจกรรมไม่ถูกต้อง")
 		return
 	}
 
@@ -305,7 +305,7 @@ func RegisterEvent(w http.ResponseWriter, r *http.Request) {
 		eventID).Scan(&title, &kind, &points, &capacity, &specialPoints, &specialExpire,
 		&venueLat, &venueLng, &venueRadius)
 	if errors.Is(err, sql.ErrNoRows) {
-		web.Error(w, http.StatusNotFound, "ไม่พบกิจกรรมนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.event.notFound", "ไม่พบกิจกรรมนี้")
 		return
 	}
 	if err != nil {
@@ -324,8 +324,8 @@ func RegisterEvent(w http.ResponseWriter, r *http.Request) {
 	*/
 	if venueLat.Valid && venueLng.Valid {
 		if body.Lat == nil || body.Lng == nil {
-			web.Error(w, http.StatusBadRequest,
-				"กิจกรรมนี้ต้องลงทะเบียนที่หน้างาน กรุณาอนุญาตให้ใช้ตำแหน่งของคุณ")
+			web.ErrorCode(w, http.StatusBadRequest,
+				"err.event.needLocation", "กิจกรรมนี้ต้องลงทะเบียนที่หน้างาน กรุณาอนุญาตให้ใช้ตำแหน่งของคุณ")
 			return
 		}
 
@@ -345,7 +345,7 @@ func RegisterEvent(w http.ResponseWriter, r *http.Request) {
 	err = tx.QueryRow(`SELECT 1 FROM event_registrations WHERE event_id = $1 AND user_id = $2`,
 		eventID, claims.ID).Scan(&exists)
 	if err == nil {
-		web.Error(w, http.StatusConflict, "คุณลงทะเบียนกิจกรรมนี้ไว้แล้ว")
+		web.ErrorCode(w, http.StatusConflict, "err.event.alreadyRegistered", "คุณลงทะเบียนกิจกรรมนี้ไว้แล้ว")
 		return
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
@@ -361,7 +361,7 @@ func RegisterEvent(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if count >= capacity {
-			web.Error(w, http.StatusConflict, "กิจกรรมนี้เต็มแล้ว")
+			web.ErrorCode(w, http.StatusConflict, "err.event.full", "กิจกรรมนี้เต็มแล้ว")
 			return
 		}
 	}
@@ -369,13 +369,13 @@ func RegisterEvent(w http.ResponseWriter, r *http.Request) {
 	// กิจกรรมโหวตต้องเลือกตัวเลือกก่อน และตัวเลือกต้องเป็นของกิจกรรมนี้จริง
 	var optionID any
 	if kind == "vote" {
-		msg, err := checkVoteOption(tx, eventID, body.OptionID)
+		code, msg, err := checkVoteOption(tx, eventID, body.OptionID)
 		if err != nil {
 			web.Fail(w, err)
 			return
 		}
 		if msg != "" {
-			web.Error(w, http.StatusBadRequest, msg)
+			web.ErrorCode(w, http.StatusBadRequest, code, msg)
 			return
 		}
 		if body.OptionID > 0 {
@@ -551,7 +551,7 @@ func RedeemReward(w http.ResponseWriter, r *http.Request) {
 
 	rewardID, ok := web.PathID(r, "id")
 	if !ok {
-		web.Error(w, http.StatusBadRequest, "รหัสของรางวัลไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.reward.badId", "รหัสของรางวัลไม่ถูกต้อง")
 		return
 	}
 
@@ -578,7 +578,7 @@ func RedeemReward(w http.ResponseWriter, r *http.Request) {
 		FROM rewards WHERE id = $1 AND status = 'active' FOR UPDATE`,
 		rewardID).Scan(&name, &cost, &stock, &minTier, &pointKind, &withinWindow)
 	if errors.Is(err, sql.ErrNoRows) {
-		web.Error(w, http.StatusNotFound, "ไม่พบของรางวัลนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.reward.notFound", "ไม่พบของรางวัลนี้")
 		return
 	}
 	if err != nil {
@@ -587,7 +587,7 @@ func RedeemReward(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !withinWindow {
-		web.Error(w, http.StatusConflict, "ของรางวัลนี้หมดช่วงเวลาแลกแล้ว")
+		web.ErrorCode(w, http.StatusConflict, "err.reward.windowClosed", "ของรางวัลนี้หมดช่วงเวลาแลกแล้ว")
 		return
 	}
 
@@ -604,13 +604,13 @@ func RedeemReward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if locked {
-		web.Error(w, http.StatusForbidden,
-			"ของรางวัลนี้สำหรับสมาชิกระดับ "+minTier+" ขึ้นไป")
+		web.ErrorCode(w, http.StatusForbidden, "err.reward.tierTooLow",
+			"ของรางวัลนี้สำหรับสมาชิกระดับ "+minTier+" ขึ้นไป", web.Map{"tier": minTier})
 		return
 	}
 
 	if stock <= 0 {
-		web.Error(w, http.StatusConflict, "ของรางวัลหมดแล้ว")
+		web.ErrorCode(w, http.StatusConflict, "err.reward.soldOut", "ของรางวัลหมดแล้ว")
 		return
 	}
 
@@ -619,9 +619,11 @@ func RedeemReward(w http.ResponseWriter, r *http.Request) {
 	special := pointKind == "special"
 
 	balanceColumn := "points"
+	shortCode := "err.reward.notEnoughPoints"
 	shortMessage := "คะแนนของคุณไม่พอแลกของรางวัลนี้"
 	if special {
 		balanceColumn = "special_points"
+		shortCode = "err.reward.notEnoughSpecialPoints"
 		shortMessage = "คะแนนพิเศษของคุณไม่พอแลกของรางวัลนี้"
 	}
 
@@ -633,7 +635,7 @@ func RedeemReward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if balance < cost {
-		web.Error(w, http.StatusBadRequest, shortMessage)
+		web.ErrorCode(w, http.StatusBadRequest, shortCode, shortMessage)
 		return
 	}
 
@@ -752,7 +754,7 @@ func ToggleFavorite(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := web.Decode(r, &body); err != nil ||
 		(body.Type != "reward" && body.Type != "event") || body.ID == 0 {
-		web.Error(w, http.StatusBadRequest, "ข้อมูลรายการโปรดไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.favorite.bad", "ข้อมูลรายการโปรดไม่ถูกต้อง")
 		return
 	}
 
@@ -841,7 +843,7 @@ func Policy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if policy == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบเอกสารนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.policy.notFound", "ไม่พบเอกสารนี้")
 		return
 	}
 	web.JSON(w, http.StatusOK, web.Map{"policy": localizeOne(policy, requestLanguage(r))})

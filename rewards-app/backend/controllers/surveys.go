@@ -439,7 +439,7 @@ func SubmitSurvey(w http.ResponseWriter, r *http.Request) {
 
 	id, ok := web.PathID(r, "id")
 	if !ok {
-		web.Error(w, http.StatusBadRequest, "รหัสหัวข้อไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.survey.badId", "รหัสหัวข้อไม่ถูกต้อง")
 		return
 	}
 
@@ -455,11 +455,11 @@ func SubmitSurvey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if topic == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบหัวข้อนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.survey.notFound", "ไม่พบหัวข้อนี้")
 		return
 	}
 	if status, _ := topic["status"].(string); status != "open" {
-		web.Error(w, http.StatusBadRequest, "หัวข้อนี้ปิดรับแล้ว")
+		web.ErrorCode(w, http.StatusBadRequest, "err.survey.closed", "หัวข้อนี้ปิดรับแล้ว")
 		return
 	}
 
@@ -479,7 +479,7 @@ func SubmitSurvey(w http.ResponseWriter, r *http.Request) {
 		RETURNING id`,
 		id, claims.ID, jsonOrNil(body.Answers), strings.TrimSpace(body.Comment)).Scan(&responseID)
 	if errors.Is(err, sql.ErrNoRows) {
-		web.Error(w, http.StatusConflict, "คุณทำรายการนี้ไปแล้ว")
+		web.ErrorCode(w, http.StatusConflict, "err.survey.already", "คุณทำรายการนี้ไปแล้ว")
 		return
 	}
 	if err != nil {
