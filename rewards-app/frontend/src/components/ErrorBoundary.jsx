@@ -1,5 +1,6 @@
 import { Component } from 'react';
 import { Icon } from './icons';
+import { tStatic } from '../lib/i18n';
 
 /**
  * ตาข่ายกันหน้าขาว
@@ -35,11 +36,8 @@ export default class ErrorBoundary extends Component {
             <Icon.Warning size={24} />
           </span>
 
-          <h1 className="mt-4 text-lg font-bold text-ink">หน้านี้แสดงผลไม่สำเร็จ</h1>
-          <p className="mt-2 text-sm text-muted">
-            ลองโหลดหน้าใหม่อีกครั้ง ถ้ายังไม่หายให้แจ้งผู้ดูแลระบบ
-            พร้อมส่งรายละเอียดด้านล่างไปด้วย
-          </p>
+          <h1 className="mt-4 text-lg font-bold text-ink">{tStatic('crash.title')}</h1>
+          <p className="mt-2 text-sm text-muted">{tStatic('crash.hint')}</p>
 
           {/* แสดงข้อความจริงไว้ให้คัดลอกได้ ไม่ใช่ซ่อนไว้ใน console ที่คนทั่วไปเปิดไม่เป็น */}
           <pre className="mt-4 max-h-40 overflow-auto rounded-[10px] bg-page p-3 text-left text-2xs text-slate">
@@ -48,7 +46,7 @@ export default class ErrorBoundary extends Component {
 
           <div className="mt-5 flex gap-2">
             <button onClick={() => window.location.reload()} className="btn-ghost flex-1">
-              โหลดหน้าใหม่
+              {tStatic('crash.reload')}
             </button>
             {/*
               พังที่หน้าผู้ดูแล ต้องกลับไปหน้าผู้ดูแล ไม่ใช่หน้าแอปพนักงาน
@@ -64,7 +62,9 @@ export default class ErrorBoundary extends Component {
               }}
               className="btn-primary flex-1"
             >
-              {window.location.pathname.startsWith('/admin') ? 'กลับหน้าผู้ดูแล' : 'กลับหน้าแรก'}
+              {tStatic(
+                window.location.pathname.startsWith('/admin') ? 'crash.backAdmin' : 'crash.backHome'
+              )}
             </button>
           </div>
         </div>

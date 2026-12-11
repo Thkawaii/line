@@ -114,7 +114,7 @@ func AckPointAlerts(w http.ResponseWriter, r *http.Request) {
 		IDs []int64 `json:"ids"`
 	}
 	if err := web.Decode(r, &body); err != nil || len(body.IDs) == 0 {
-		web.Error(w, http.StatusBadRequest, "ไม่มีรายการให้บันทึก")
+		web.ErrorCode(w, http.StatusBadRequest, "err.pointalert.empty", "ไม่มีรายการให้บันทึก")
 		return
 	}
 

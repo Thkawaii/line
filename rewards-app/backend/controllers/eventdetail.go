@@ -211,29 +211,30 @@ func saveOptions(eventID int64, options []eventOption) error {
 
 // checkVoteOption ตรวจว่าตัวเลือกที่ส่งมาเป็นของกิจกรรมนี้จริง
 // คืนข้อความบอกปัญหาถ้าไม่ผ่าน
-func checkVoteOption(tx *sql.Tx, eventID int64, optionID int64) (string, error) {
+// คืน (รหัสข้อความ, ข้อความไทย, error) รหัสว่างแปลว่าผ่าน
+func checkVoteOption(tx *sql.Tx, eventID int64, optionID int64) (string, string, error) {
 	var count int
 	if err := tx.QueryRow(
 		`SELECT count(*)::int FROM event_options WHERE event_id = $1`, eventID).Scan(&count); err != nil {
-		return "", err
+		return "", "", err
 	}
 	if count == 0 {
-		return "", nil // กิจกรรมโหวตที่ยังไม่ได้ตั้งตัวเลือก ให้โหวตได้เหมือนเดิม
+		return "", "", nil // กิจกรรมโหวตที่ยังไม่ได้ตั้งตัวเลือก ให้โหวตได้เหมือนเดิม
 	}
 
 	if optionID == 0 {
-		return "กรุณาเลือกตัวเลือกก่อนยืนยันการโหวต", nil
+		return "err.event.optionRequired", "กรุณาเลือกตัวเลือกก่อนยืนยันการโหวต", nil
 	}
 
 	var owned int
 	if err := tx.QueryRow(
 		`SELECT count(*)::int FROM event_options WHERE id = $1 AND event_id = $2`,
 		optionID, eventID).Scan(&owned); err != nil {
-		return "", err
+		return "", "", err
 	}
 	if owned == 0 {
-		return "ตัวเลือกที่ส่งมาไม่ใช่ของกิจกรรมนี้", nil
+		return "err.event.optionMismatch", "ตัวเลือกที่ส่งมาไม่ใช่ของกิจกรรมนี้", nil
 	}
 
-	return "", nil
+	return "", "", nil
 }

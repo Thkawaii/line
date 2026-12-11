@@ -57,7 +57,9 @@ var translationTargets = []target{
 	{Table: "banners", Key: "id", Label: "แบนเนอร์",
 		Fields: []string{"title"}},
 	{Table: "announcements", Key: "id", Label: "ประกาศข่าวสาร",
-		Fields: []string{"title", "summary", "body"}},
+		// link_label คือข้อความบนปุ่มลิงก์แนบที่ผู้ดูแลพิมพ์เอง ต้องแปลด้วย
+		// ไม่งั้นข่าวแปลครบทุกช่องแล้วแต่ปุ่มใต้เนื้อหายังเป็นไทยอยู่ปุ่มเดียว
+		Fields: []string{"title", "summary", "body", "link_label"}},
 	{Table: "notifications", Key: "id", Label: "ประกาศและแจ้งเตือน",
 		Fields: []string{"title", "body"},
 		// ประกาศเก่ามากไม่มีใครเปิดอ่านแล้ว ไม่ต้องเสียเวลาแปล

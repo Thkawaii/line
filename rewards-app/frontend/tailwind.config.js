@@ -5,7 +5,7 @@ export default {
     extend: {
       // พาเลตต์ตามไฟล์ Code color ที่แนบมากับดีไซน์
       colors: {
-        primary: { DEFAULT: '#00ADB0', dark: '#008C8F', wash: '#E6F7F7', soft: '#B9E8E8' },
+        primary: { DEFAULT: '#0DB4BB', dark: '#008C8F', wash: '#E6F7F7', soft: '#B9E8E8' },
         ink: '#193B44',
         slate: '#31525B',
         muted: '#71787A',
@@ -18,7 +18,7 @@ export default {
         sky: '#A2C4CF',
       },
       fontFamily: {
-        sans: ['Anuphan', '"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'],
+        sans: ['Mali', 'Anuphan', '"IBM Plex Sans Thai"', 'system-ui', 'sans-serif'],
       },
       fontSize: { '2xs': ['0.6875rem', { lineHeight: '1rem' }] },
       borderRadius: { card: '12px', pill: '999px' },

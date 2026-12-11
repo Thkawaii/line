@@ -36,10 +36,40 @@ function initialLanguage() {
 
 const LanguageContext = createContext(null);
 
+/*
+  ตัวแปลสำหรับโมดูลที่ไม่ใช่คอมโพเนนต์
+
+  ไฟล์อย่าง lib/api.js lib/geolocation.js และ ErrorBoundary ที่เป็น class
+  เรียก hook ไม่ได้ แต่ก็มีข้อความที่พนักงานเห็น จึงต้องมีทางอ่านคำแปลโดยไม่ผ่าน hook
+  ใช้แบบแผนเดียวกับ setFormatLanguage คือเก็บภาษาปัจจุบันไว้ที่ระดับโมดูล
+  แล้วให้ LanguageProvider อัปเดตให้ทุกครั้งที่เปลี่ยนภาษา
+
+  ข้อแลกเปลี่ยนคือข้อความที่แปลผ่านทางนี้จะไม่วาดใหม่เองเมื่อสลับภาษา
+  ซึ่งไม่เป็นปัญหาเพราะทุกจุดที่ใช้เป็นข้อความชั่วคราว (error, จอแอปพัง)
+  ที่ถูกสร้างใหม่ตอนเกิดเหตุอยู่แล้ว
+*/
+let activeLang = initialLanguage();
+
+function lookup(lang, key, vars) {
+  const table = DICTIONARIES[lang] || th;
+  let text = table[key] ?? th[key] ?? key;
+  if (vars) {
+    for (const [name, value] of Object.entries(vars)) {
+      text = text.replaceAll(`{{${name}}}`, String(value));
+    }
+  }
+  return text;
+}
+
+export function tStatic(key, vars) {
+  return lookup(activeLang, key, vars);
+}
+
 export function LanguageProvider({ children }) {
   const [lang, setLang] = useState(initialLanguage);
 
   useEffect(() => {
+    activeLang = lang;
     setFormatLanguage(lang);
     document.documentElement.lang = lang;
     try {
@@ -50,19 +80,7 @@ export function LanguageProvider({ children }) {
   }, [lang]);
 
   // แทนที่ตัวแปรในข้อความ เช่น ส่ง { points: 20 } ให้ข้อความที่มี {{points}} อยู่
-  const translate = useCallback(
-    (key, vars) => {
-      const table = DICTIONARIES[lang] || th;
-      let text = table[key] ?? th[key] ?? key;
-      if (vars) {
-        for (const [name, value] of Object.entries(vars)) {
-          text = text.replaceAll(`{{${name}}}`, String(value));
-        }
-      }
-      return text;
-    },
-    [lang]
-  );
+  const translate = useCallback((key, vars) => lookup(lang, key, vars), [lang]);
 
   // เปลี่ยนภาษาแล้วมีผลทันทีโดยไม่โหลดหน้าใหม่
   //

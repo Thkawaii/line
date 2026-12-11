@@ -1,3 +1,7 @@
+import th from './locales/th';
+import en from './locales/en';
+import ja from './locales/ja';
+
 const BASE = import.meta.env.VITE_API_URL || '';
 const TOKEN_KEY = 'rewards.token';
 
@@ -37,6 +41,35 @@ const OFFLINE_MESSAGE = {
 };
 const offlineMessage = () => OFFLINE_MESSAGE[currentLang()] || OFFLINE_MESSAGE.th;
 
+/*
+  แปลข้อความแจ้งข้อผิดพลาดที่เซิร์ฟเวอร์ส่งมา
+
+  เซิร์ฟเวอร์ส่ง code มาคู่กับข้อความไทย (ดู web.ErrorCode ฝั่ง backend)
+  ถ้ามีคำแปลของรหัสนั้นก็ใช้คำแปล ไม่มีก็ใช้ข้อความไทยที่ส่งมาด้วย
+  เส้นทางที่ยังไม่ได้ใส่รหัสจึงทำงานเหมือนเดิมทุกประการ ไม่ต้องแก้พร้อมกันทั้งระบบ
+
+  แปลตรงนี้ที่เดียวแทนที่จะไล่แก้ทุกหน้า เพราะทุกคำขอผ่านฟังก์ชันนี้หมด
+  หน้าจอที่แสดง err.message อยู่แล้วจึงได้ข้อความตามภาษาทันทีโดยไม่ต้องแก้อะไร
+
+  นำเข้าพจนานุกรมตรง ๆ ไม่ผ่าน i18n.jsx เพราะไฟล์คำแปลเป็นอ็อบเจกต์ล้วน
+  ไฟล์นี้จึงยังไม่พึ่ง React ตามเจตนาเดิม
+*/
+const DICTIONARIES = { th, en, ja };
+
+function serverMessage(data) {
+  const code = data?.code;
+  if (!code) return data?.error || '';
+
+  const table = DICTIONARIES[currentLang()] || DICTIONARIES.th;
+  let text = table[code];
+  if (!text) return data.error || '';
+
+  for (const [name, value] of Object.entries(data.vars || {})) {
+    text = text.replaceAll(`{{${name}}}`, String(value));
+  }
+  return text;
+}
+
 const qs = (params = {}) => {
   const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '');
   return entries.length ? `?${new URLSearchParams(entries)}` : '';
@@ -72,8 +105,10 @@ async function request(path, { method = 'GET', body, params, ...rest } = {}) {
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const error = new Error(data.error || offlineMessage());
+    const error = new Error(serverMessage(data) || offlineMessage());
     error.status = res.status;
+    // แนบรหัสไว้ด้วย เผื่อหน้าจอไหนอยากแยกกรณีโดยไม่ต้องเทียบข้อความ
+    error.code = data?.code;
     // แนบเนื้อหาที่เซิร์ฟเวอร์ส่งมาทั้งก้อนไว้ด้วย บางกรณีมีรายละเอียดเกินข้อความเดียว
     // เช่นตอนลงทะเบียนไม่ผ่านเพราะอยู่นอกพื้นที่ จะมีระยะห่างติดมาให้บอกผู้ใช้ได้
     error.data = data;

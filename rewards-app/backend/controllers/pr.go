@@ -105,7 +105,7 @@ func PrItem(w http.ResponseWriter, r *http.Request) {
 
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		web.Error(w, http.StatusBadRequest, "รหัสข่าวไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.pr.badId", "รหัสข่าวไม่ถูกต้อง")
 		return
 	}
 
@@ -131,7 +131,7 @@ func PrItem(w http.ResponseWriter, r *http.Request) {
 		แทนที่จะตอบว่าไม่พบ
 	*/
 	if row == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบข่าวนี้ หรือยังไม่ได้เผยแพร่")
+		web.ErrorCode(w, http.StatusNotFound, "err.pr.notFound", "ไม่พบข่าวนี้ หรือยังไม่ได้เผยแพร่")
 		return
 	}
 
@@ -163,13 +163,13 @@ func PrItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ready, reason := view.eligible()
+	ready, why := view.eligible()
 	web.JSON(w, http.StatusOK, web.Map{
 		"item":     localizeOne(row, requestLanguage(r)),
 		"progress": view.progress,
 		"watched":  view.watched,
 		"eligible": ready && !view.awarded,
-		"reason":   reason,
+		"reason":   why.Text,
 		"need":     requiredSeconds(view.kind, view.readSeconds, view.watchPercent, view.videoSeconds),
 	})
 }
@@ -214,9 +214,21 @@ eligible บอกว่าครบเงื่อนไขรับคะแ�
 	คลิปที่ยังไม่รู้ความยาว (ยังไม่มีใครเปิดดูเลย) ถือว่ายังไม่ครบ
 	ดีกว่าปล่อยผ่านโดยไม่มีอะไรวัด
 */
-func (v viewState) eligible() (bool, string) {
+/*
+ineligible บอกว่าทำไมยังรับคะแนนไม่ได้
+
+เก็บทั้งรหัสสำหรับให้หน้าเว็บเปิดคำแปล และข้อความไทยไว้เป็นตัวสำรอง
+Vars คือค่าที่เปลี่ยนไปตามสถานการณ์ เช่นจำนวนวินาทีที่ต้องอ่านหรือดู
+*/
+type ineligible struct {
+	Code string
+	Text string
+	Vars web.Map
+}
+
+func (v viewState) eligible() (bool, ineligible) {
 	if v.points <= 0 {
-		return false, "ข่าวนี้ไม่มีคะแนน"
+		return false, ineligible{"err.pr.noPoints", "ข่าวนี้ไม่มีคะแนน", nil}
 	}
 
 	if v.kind != "video" {
@@ -232,22 +244,30 @@ func (v viewState) eligible() (bool, string) {
 			slack = 3
 		}
 		if v.progress < v.readSeconds || v.elapsed < v.readSeconds-slack {
-			return false, fmt.Sprintf("ยังอ่านไม่ครบ %d วินาที", v.readSeconds)
+			return false, ineligible{
+				"err.pr.readTooShort",
+				fmt.Sprintf("ยังอ่านไม่ครบ %d วินาที", v.readSeconds),
+				web.Map{"seconds": v.readSeconds},
+			}
 		}
-		return true, ""
+		return true, ineligible{}
 	}
 
 	need := requiredSeconds(v.kind, v.readSeconds, v.watchPercent, v.videoSeconds)
 	if need <= 0 {
-		return false, "ยังไม่ทราบความยาวคลิป กรุณากดเล่นคลิปก่อน"
+		return false, ineligible{"err.pr.videoLengthUnknown", "ยังไม่ทราบความยาวคลิป กรุณากดเล่นคลิปก่อน", nil}
 	}
 	if v.watched < need {
-		return false, fmt.Sprintf("ดูไปแล้ว %d วินาที จากที่ต้องดู %d วินาที", v.watched, need)
+		return false, ineligible{
+			"err.pr.watchTooShort",
+			fmt.Sprintf("ดูไปแล้ว %d วินาที จากที่ต้องดู %d วินาที", v.watched, need),
+			web.Map{"watched": v.watched, "need": need},
+		}
 	}
 	if v.elapsed < need/2 {
-		return false, "เวลาที่ผ่านไปน้อยกว่าความยาวคลิปที่ต้องดู"
+		return false, ineligible{"err.pr.elapsedTooShort", "เวลาที่ผ่านไปน้อยกว่าความยาวคลิปที่ต้องดู", nil}
 	}
-	return true, ""
+	return true, ineligible{}
 }
 
 /*
@@ -308,7 +328,7 @@ func PrProgress(w http.ResponseWriter, r *http.Request) {
 
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		web.Error(w, http.StatusBadRequest, "รหัสข่าวไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.pr.badId", "รหัสข่าวไม่ถูกต้อง")
 		return
 	}
 
@@ -318,7 +338,7 @@ func PrProgress(w http.ResponseWriter, r *http.Request) {
 		VideoSeconds   *int `json:"videoSeconds"`   // ความยาวคลิป ส่งมาครั้งแรกที่เปิดดู
 	}
 	if err := web.Decode(r, &body); err != nil {
-		web.Error(w, http.StatusBadRequest, "ข้อมูลไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.badRequest", "ข้อมูลไม่ถูกต้อง")
 		return
 	}
 
@@ -331,7 +351,7 @@ func PrProgress(w http.ResponseWriter, r *http.Request) {
 
 	view, err := loadView(tx, id, claims.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		web.Error(w, http.StatusNotFound, "ไม่พบข่าวนี้ หรือยังไม่ได้เผยแพร่")
+		web.ErrorCode(w, http.StatusNotFound, "err.pr.notFound", "ไม่พบข่าวนี้ หรือยังไม่ได้เผยแพร่")
 		return
 	}
 	if err != nil {
@@ -396,14 +416,14 @@ func PrProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ready, reason := view.eligible()
+	ready, why := view.eligible()
 	web.JSON(w, http.StatusOK, web.Map{
 		"awarded":  view.awarded,
 		"points":   view.awardedPt,
 		"progress": view.progress,
 		"watched":  view.watched,
 		"eligible": ready && !view.awarded,
-		"reason":   reason,
+		"reason":   why.Text,
 		"need":     requiredSeconds(view.kind, view.readSeconds, view.watchPercent, view.videoSeconds),
 	})
 }
@@ -419,7 +439,7 @@ func PrClaim(w http.ResponseWriter, r *http.Request) {
 
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		web.Error(w, http.StatusBadRequest, "รหัสข่าวไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.pr.badId", "รหัสข่าวไม่ถูกต้อง")
 		return
 	}
 
@@ -432,7 +452,7 @@ func PrClaim(w http.ResponseWriter, r *http.Request) {
 
 	view, err := loadView(tx, id, claims.ID)
 	if errors.Is(err, sql.ErrNoRows) {
-		web.Error(w, http.StatusNotFound, "ไม่พบข่าวนี้ หรือยังไม่ได้เผยแพร่")
+		web.ErrorCode(w, http.StatusNotFound, "err.pr.notFound", "ไม่พบข่าวนี้ หรือยังไม่ได้เผยแพร่")
 		return
 	}
 	if err != nil {
@@ -452,8 +472,8 @@ func PrClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if ready, reason := view.eligible(); !ready {
-		web.Error(w, http.StatusBadRequest, reason)
+	if ready, why := view.eligible(); !ready {
+		web.ErrorCode(w, http.StatusBadRequest, why.Code, why.Text, why.Vars)
 		return
 	}
 

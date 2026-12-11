@@ -6,6 +6,7 @@ import PolicyBody from '../../components/PolicyBody';
 import { ChipBar, EmptyState, Notice, Spinner } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { thaiDate } from '../../lib/format';
+import { useT } from '../../lib/i18n';
 
 /*
 ประชาสัมพันธ์ฝั่งพนักงาน
@@ -16,23 +17,49 @@ import { thaiDate } from '../../lib/format';
 คะแนนที่ได้คือคะแนน K-POINT ก้อนเดียวกับกิจกรรม ไม่ใช่กระเป๋าแยก
 */
 
+/*
+  ค่าคงที่ระดับโมดูลเก็บ "คีย์ข้อความ" ไม่ใช่ตัวข้อความ
+
+  t() เป็น hook เรียกนอกคอมโพเนนต์ไม่ได้ ถ้าเก็บข้อความไทยไว้ตรงนี้
+  ชิปกรองกับป้ายหมวดจะค้างเป็นไทยตลอด แม้ผู้ใช้สลับไป EN/JA แล้ว
+*/
 const TABS = [
-  { value: 'all', label: 'ทั้งหมด' },
-  { value: 'news', label: 'ข่าวสาร' },
-  { value: 'announce', label: 'ประกาศ' },
-  { value: 'video', label: 'วิดีโอ' },
+  { value: 'all', labelKey: 'common.all' },
+  { value: 'news', labelKey: 'pr.news' },
+  { value: 'announce', labelKey: 'pr.announce' },
+  { value: 'video', labelKey: 'pr.kindVideo' },
 ];
 
 const KIND_BADGE = {
-  video: { label: 'วิดีโอ', className: 'bg-primary text-white' },
-  image: { label: 'รูปภาพ', className: 'bg-[#2D4FA0] text-white' },
-  text: { label: 'ข้อความ', className: 'bg-slate text-white' },
+  video: { labelKey: 'pr.kindVideo', className: 'bg-primary text-white' },
+  image: { labelKey: 'pr.kindImage', className: 'bg-[#2D4FA0] text-white' },
+  text: { labelKey: 'pr.kindText', className: 'bg-slate text-white' },
 };
 
 const CATEGORY_BADGE = {
-  news: { label: 'ข่าวสาร', className: 'bg-primary text-white' },
-  announce: { label: 'ประกาศ', className: 'bg-[#2D4FA0] text-white' },
+  news: { labelKey: 'pr.news', className: 'bg-primary text-white' },
+  announce: { labelKey: 'pr.announce', className: 'bg-[#2D4FA0] text-white' },
 };
+
+/*
+  แทรกตัวเลขตัวหนาเข้ากลางประโยคที่แปลแล้ว
+
+  ตัดคำแปลตรงตำแหน่งตัวแปรแทนการต่อสตริงสองท่อน เพราะแต่ละภาษาวางตัวเลขคนละที่
+  ไทยขึ้นต้นด้วย "ได้รับ" แล้วตามด้วยตัวเลข ส่วนญี่ปุ่นขึ้นต้นด้วยตัวเลขเลย
+  ถ้าต่อท่อนตายตัวจะสลับลำดับตามภาษาไม่ได้
+
+  เรียกโดยไม่ส่ง vars เข้า t() เพื่อให้ {{value}} รอดมาถึงตรงนี้
+*/
+function withBold(text, value) {
+  const [before, after = ''] = text.split('{{value}}');
+  return (
+    <>
+      {before}
+      <b className="text-xs leading-none">{value}</b>
+      {after}
+    </>
+  );
+}
 
 // ป้ายบนรูป: วิดีโอเด่นกว่าหมวด เพราะเป็นสิ่งที่บอกว่าต้องดูไม่ใช่อ่าน
 function badgeOf(item) {
@@ -49,6 +76,7 @@ function matchesTab(item, tab) {
 /* ---------- หน้ารายการ ---------- */
 
 export function PrListPage() {
+  const t = useT();
   const navigate = useNavigate();
   const [tab, setTab] = useState('all');
   const [data, setData] = useState(null);
@@ -63,7 +91,7 @@ export function PrListPage() {
 
   if (error) {
     return (
-      <MobileShell title="ประชาสัมพันธ์" back="/">
+      <MobileShell title={t('pr.title')} back="/">
         <div className="p-4">
           <Notice tone="error">{error}</Notice>
         </div>
@@ -72,7 +100,7 @@ export function PrListPage() {
   }
   if (!data) {
     return (
-      <MobileShell title="ประชาสัมพันธ์" back="/">
+      <MobileShell title={t('pr.title')} back="/">
         <Spinner />
       </MobileShell>
     );
@@ -81,12 +109,17 @@ export function PrListPage() {
   const shown = data.filter((item) => matchesTab(item, tab));
 
   return (
-    <MobileShell title="ประชาสัมพันธ์" back="/">
+    <MobileShell title={t('pr.title')} back="/">
       <div className="space-y-4 p-4">
-        <ChipBar options={TABS} value={tab} onChange={setTab} />
+        {/* ChipBar รับ label เป็นข้อความสำเร็จรูป จึงแปลคีย์ให้ก่อนส่งเข้าไป */}
+        <ChipBar
+          options={TABS.map((item) => ({ value: item.value, label: t(item.labelKey) }))}
+          value={tab}
+          onChange={setTab}
+        />
 
         {shown.length === 0 ? (
-          <EmptyState icon={Icon.Megaphone} title="ยังไม่มีเรื่องในหมวดนี้" />
+          <EmptyState icon={Icon.Megaphone} title={t('pr.empty')} />
         ) : (
           <ul className="space-y-3">
             {shown.map((item) => (
@@ -153,6 +186,7 @@ function percentOf(item) {
 
 // รูปหน้าปก วิดีโอขึ้นปุ่มเล่นทับไว้ให้รู้ว่าต้องดู ไม่ใช่อ่าน
 function Cover({ item }) {
+  const t = useT();
   const badge = badgeOf(item);
   const cover = item.image_url;
   const percent = percentOf(item);
@@ -178,7 +212,7 @@ function Cover({ item }) {
       <span
         className={`absolute left-2 top-2 rounded-pill px-2.5 py-1 text-2xs font-semibold ${badge.className}`}
       >
-        {badge.label}
+        {t(badge.labelKey)}
       </span>
 
       {/*
@@ -193,7 +227,7 @@ function Cover({ item }) {
           <span className="grid h-4 w-4 place-items-center rounded-full bg-primary text-white">
             <Icon.Check size={11} />
           </span>
-          รับคะแนนแล้ว
+          {t('pr.awarded')}
         </span>
       )}
 
@@ -212,12 +246,13 @@ function Cover({ item }) {
 
 // ป้ายบอกว่าอ่านหรือดูไปแล้วกี่เปอร์เซ็นต์ ไม่ขึ้นถ้ายังไม่เคยเปิด
 function ProgressChip({ item }) {
+  const t = useT();
   const percent = percentOf(item);
   if (item.awarded || percent <= 0) return null;
 
   return (
     <span className="inline-flex items-center rounded-pill bg-primary-wash px-2.5 py-1 text-2xs font-semibold text-primary">
-      {item.kind === 'video' ? 'ดูแล้ว' : 'อ่านแล้ว'} {percent}%
+      {t(item.kind === 'video' ? 'pr.watched' : 'pr.read', { percent })}
     </span>
   );
 }
@@ -234,13 +269,15 @@ function ProgressChip({ item }) {
 เหรียญกลมทึบสีธีมเป็นจุดสีเดียวของป้าย ทำให้ป้ายเบาแต่ไม่จางหายไปกับพื้นการ์ด
 */
 function RewardChip({ item }) {
+  const t = useT();
+
   if (item.awarded) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-pill bg-primary-wash py-1 pl-1 pr-3 text-2xs font-semibold text-primary ring-1 ring-primary/25">
         <span className="grid h-5 w-5 place-items-center rounded-full bg-primary text-white">
           <Icon.Check size={12} />
         </span>
-        ได้รับ <b className="text-xs leading-none">{item.earned_points}</b> คะแนนแล้ว
+        {withBold(t('pr.chipEarned'), item.earned_points)}
       </span>
     );
   }
@@ -250,8 +287,7 @@ function RewardChip({ item }) {
       <span className="grid h-5 w-5 place-items-center rounded-full bg-primary text-white">
         <Icon.StarSparkle size={11} />
       </span>
-      {item.kind === 'video' ? 'รับชมคลิปครบ' : 'อ่านครบ'} รับ{' '}
-      <b className="text-xs leading-none">{item.points}</b> คะแนน
+      {withBold(t(item.kind === 'video' ? 'pr.chipVideoReward' : 'pr.chipReadReward'), item.points)}
     </span>
   );
 }
@@ -259,6 +295,7 @@ function RewardChip({ item }) {
 /* ---------- หน้าอ่าน ---------- */
 
 export function PrDetailPage() {
+  const t = useT();
   const { id } = useParams();
   const [item, setItem] = useState(null);
   const [error, setError] = useState('');
@@ -330,7 +367,7 @@ export function PrDetailPage() {
 
   if (error) {
     return (
-      <MobileShell title="ประชาสัมพันธ์" back="/pr">
+      <MobileShell title={t('pr.title')} back="/pr">
         <div className="p-4">
           <Notice tone="error">{error}</Notice>
         </div>
@@ -339,7 +376,7 @@ export function PrDetailPage() {
   }
   if (!item) {
     return (
-      <MobileShell title="ประชาสัมพันธ์" back="/pr">
+      <MobileShell title={t('pr.title')} back="/pr">
         <Spinner />
       </MobileShell>
     );
@@ -372,6 +409,7 @@ export function PrDetailPage() {
 คนที่ดูคลิปอยู่จึงถูกขัดจังหวะตั้งแต่ยังดูไม่จบ และไม่มีใครดูส่วนที่เหลือ
 */
 function ClaimBar({ item, status, busy, onClaim }) {
+  const t = useT();
   if (item.points <= 0) return null;
 
   /*
@@ -388,11 +426,11 @@ function ClaimBar({ item, status, busy, onClaim }) {
           <Icon.Check size={24} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold leading-snug text-ink">รับคะแนนเรียบร้อยแล้ว</p>
-          <p className="mt-0.5 text-2xs text-slate">เข้าบัญชี K-POINT ของคุณแล้ว</p>
+          <p className="text-sm font-bold leading-snug text-ink">{t('pr.claimedTitle')}</p>
+          <p className="mt-0.5 text-2xs text-slate">{t('pr.claimedNote')}</p>
         </div>
         <span className="shrink-0 rounded-pill bg-primary px-2.5 py-1 text-2xs font-bold text-white">
-          +{item.earned_points} คะแนน
+          {t('pr.claimedBadge', { points: item.earned_points })}
         </span>
       </div>
     );
@@ -403,7 +441,7 @@ function ClaimBar({ item, status, busy, onClaim }) {
 
   return (
     <button onClick={onClaim} disabled={busy} className="btn-primary w-full">
-      <Icon.Gift size={18} /> รับ {item.points} คะแนน
+      <Icon.Gift size={18} /> {t('pr.claimButton', { points: item.points })}
     </button>
   );
 }
@@ -415,6 +453,7 @@ function ClaimBar({ item, status, busy, onClaim }) {
 ก็เท่ากับเปิดทิ้งไว้แล้วไปทำอย่างอื่นก็ได้คะแนน ซึ่งไม่ใช่การอ่าน
 */
 function TextReader({ item, report, claimBar }) {
+  const t = useT();
   const need = item.read_seconds || 0;
   // เริ่มนับต่อจากที่เซิร์ฟเวอร์จำไว้ ไม่ใช่เริ่มที่ศูนย์ทุกครั้งที่เปิดหน้า
   const [seconds, setSeconds] = useState(item.progress || 0);
@@ -452,12 +491,12 @@ function TextReader({ item, report, claimBar }) {
 
       {item.link_url && (
         <a href={item.link_url} target="_blank" rel="noreferrer" className="btn-ghost w-full">
-          {item.link_label || 'เปิดลิงก์ที่แนบมา'}
+          {item.link_label || t('pr.openLink')}
         </a>
       )}
       {item.file_url && (
         <a href={item.file_url} target="_blank" rel="noreferrer" className="btn-ghost w-full">
-          {item.file_name || 'เปิดไฟล์แนบ'}
+          {item.file_name || t('pr.openFile')}
         </a>
       )}
 
@@ -470,7 +509,7 @@ function TextReader({ item, report, claimBar }) {
             />
           </div>
           <p className="mt-2.5 text-center text-sm text-slate">
-            เปิดอ่านแล้ว {seconds} จาก {need} วินาที
+            {t('pr.readProgress', { seconds, need })}
           </p>
         </div>
       )}
@@ -713,6 +752,7 @@ function YouTubePlayer({ videoId, onReady, onTime, onSeek }) {
 
 // วงกลมบอกว่าดูจริงไปแล้วกี่วินาที จากที่ต้องดูกี่วินาที
 function WatchProgress({ watched, need, percent }) {
+  const t = useT();
   const size = 72;
   const stroke = 8;
   const radius = (size - stroke) / 2;
@@ -739,7 +779,7 @@ function WatchProgress({ watched, need, percent }) {
       <div className="min-w-0">
         <p className="text-2xl font-bold leading-none text-ink">{Math.round(ratio * 100)}%</p>
         <p className="mt-1.5 text-sm leading-snug text-slate">
-          กรุณารับชมให้ครบอย่างน้อย {percent}% ของวิดีโอ
+          {t('pr.watchHint', { percent })}
         </p>
       </div>
     </div>
@@ -757,10 +797,11 @@ function youtubeId(url = '') {
 /* ---------- จอรับคะแนนสำเร็จ ---------- */
 
 function PrReward({ points }) {
+  const t = useT();
   const navigate = useNavigate();
 
   return (
-    <MobileShell title="ประชาสัมพันธ์" back="/pr">
+    <MobileShell title={t('pr.title')} back="/pr">
       <div className="relative overflow-hidden px-6 py-10 text-center">
         <Confetti />
 
@@ -768,10 +809,10 @@ function PrReward({ points }) {
           <Icon.Check size={48} />
         </span>
 
-        <h1 className="relative mt-6 text-xl font-bold text-ink">รับคะแนนสำเร็จ!</h1>
-        <p className="relative mt-1 text-sm text-slate">คุณได้รับ</p>
+        <h1 className="relative mt-6 text-xl font-bold text-ink">{t('pr.rewardTitle')}</h1>
+        <p className="relative mt-1 text-sm text-slate">{t('pr.rewardYouGot')}</p>
         <p className="relative mt-1 text-4xl font-bold leading-none text-primary">
-          {points} <span className="text-lg">คะแนน</span>
+          {points} <span className="text-lg">{t('common.points')}</span>
         </p>
 
         <span className="relative mx-auto mt-8 block w-fit text-primary">
@@ -780,10 +821,10 @@ function PrReward({ points }) {
 
         <div className="relative mt-8 space-y-2">
           <button onClick={() => navigate('/pr')} className="btn-primary w-full">
-            กลับสู่หน้าประชาสัมพันธ์
+            {t('pr.backToPr')}
           </button>
           <button onClick={() => navigate('/')} className="btn-ghost w-full">
-            กลับหน้าหลัก
+            {t('pr.backHome')}
           </button>
         </div>
       </div>

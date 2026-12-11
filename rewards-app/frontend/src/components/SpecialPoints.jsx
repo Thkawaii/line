@@ -87,6 +87,7 @@ export function SpecialExpiryNote({ user, theme, className = '' }) {
  * label  แสดงคำว่า "คะแนนพิเศษ" ต่อท้ายไหม (ค่าเริ่มต้นคือไม่แสดง เพราะไอคอนบอกอยู่แล้ว)
  */
 export default function SpecialPoints({ value, size = 'md', label = false, className = '' }) {
+  const t = useT();
   const style = SIZES[size] || SIZES.md;
 
   return (
@@ -95,7 +96,7 @@ export default function SpecialPoints({ value, size = 'md', label = false, class
     >
       <SpecialPointIcon size={style.icon} />
       {num(value)}
-      {label && <span className="font-normal text-muted">คะแนนพิเศษ</span>}
+      {label && <span className="font-normal text-muted">{t('points.special')}</span>}
     </span>
   );
 }

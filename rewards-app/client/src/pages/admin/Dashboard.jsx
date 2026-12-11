@@ -196,9 +196,9 @@ function Sparkline({ points }) {
 
   return (
     <svg viewBox="0 0 100 44" className="h-32 w-full" preserveAspectRatio="none" role="img" aria-label="กราฟแนวโน้ม">
-      <path d={path} fill="none" stroke="#00ADB0" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+      <path d={path} fill="none" stroke="#0DB4BB" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
       {points.map((p, i) => (
-        <circle key={p.label} cx={i * step} cy={40 - (p.value / max) * 34} r="1.2" fill="#00ADB0" />
+        <circle key={p.label} cx={i * step} cy={40 - (p.value / max) * 34} r="1.2" fill="#0DB4BB" />
       ))}
     </svg>
   );
@@ -319,7 +319,7 @@ function AnalyticsTab() {
               {data.rewardSplit.length === 0 && <li className="text-sm text-muted">ยังไม่มีการแลกของรางวัล</li>}
               {data.rewardSplit.map((row, i) => {
                 const total = data.rewardSplit.reduce((a, r) => a + r.n, 0) || 1;
-                const colors = ['#9B72CF', '#2D4FA0', '#A2C4CF', '#00ADB0', '#FFA101'];
+                const colors = ['#9B72CF', '#2D4FA0', '#A2C4CF', '#0DB4BB', '#FFA101'];
                 return (
                   <li key={row.category} className="flex items-center gap-2 text-sm">
                     <span className="h-3 w-3 rounded-full" style={{ background: colors[i % colors.length] }} />

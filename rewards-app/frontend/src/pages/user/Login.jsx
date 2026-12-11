@@ -71,12 +71,20 @@ export default function Login() {
           />
         </div>
 
-        <h1 className="mt-4 text-center text-2xl font-bold leading-tight text-ink">
-          {t('login.welcome')}
-          <br />
-          K-POINT
+        {/* บรรทัดทักทายเบาและเล็กลง ปล่อยให้ชื่อระบบเป็นตัวเด่นของการ์ดแต่ผู้เดียว
+            ของเดิมสองบรรทัดหนา 2xl เท่ากัน สายตาจึงไม่รู้ว่าควรอ่านอะไรก่อน
+
+            คุมสองบรรทัดไว้ใน h1 เดียวกัน ตัวอ่านหน้าจอจะได้อ่านต่อกันเป็นประโยค
+            ไม่ใช่เหลือหัวข้อว่า K-POINT ลอยมาคำเดียว */}
+        <h1 className="mt-4 flex flex-col items-center gap-px text-center">
+          <span className="text-sm font-bold tracking-[0.08em] text-ink">{t('login.welcome')}</span>
+          {/* ไล่สีแทนสีทึบ ให้ชื่อระบบดูมีมิติขึ้นโดยไม่ต้องเพิ่มขนาดหรือน้ำหนัก
+              bg-clip-text ต้องมาคู่กับ text-transparent เสมอ ไม่งั้นสีตัวอักษรจะทับพื้นไล่สีจนไม่เห็นผล */}
+          <span className="bg-[linear-gradient(100deg,#0DB4BB,#0A8E97_62%,#0DB4BB)] bg-clip-text text-[34px] font-bold leading-[1.1] tracking-[-0.015em] text-transparent">
+            K-POINT
+          </span>
         </h1>
-        <p className="mt-2 text-center text-[15px] font-semibold text-slate">{t('login.pleaseLogin')}</p>
+        <p className="mt-2.5 text-center text-[13.5px] font-bold text-ink">{t('login.pleaseLogin')}</p>
 
         <div className="mt-4 flex justify-center">
           <div className="inline-flex rounded-pill bg-line/80 p-1">

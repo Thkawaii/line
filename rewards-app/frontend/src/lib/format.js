@@ -17,6 +17,15 @@ export function setFormatLanguage(next) {
 
 export const currentFormatLanguage = () => language;
 
+// หน่วยระยะทางตามภาษาปัจจุบัน ใช้กับ formatDistance ใน lib/geolocation.js
+const DISTANCE_UNITS = {
+  th: { meters: 'เมตร', km: 'กม.' },
+  en: { meters: 'm', km: 'km' },
+  ja: { meters: 'm', km: 'km' },
+};
+
+export const distanceUnits = () => DISTANCE_UNITS[language] || DISTANCE_UNITS.th;
+
 const MONTHS = {
   th: {
     short: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
@@ -114,11 +123,13 @@ export function dateTime(value) {
     : `${thaiDate(d, { shortYear: true })} | ${clock}`;
 }
 
-export function clockTime(value) {
+export function clockTime(value, { bare = false } = {}) {
   const d = toDate(value);
-  return language === 'th'
-    ? `เวลา ${pad(d.getHours())}.${pad(d.getMinutes())} น.`
-    : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (language !== 'th') return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+  // bare = ไม่เอาคำว่า "เวลา" นำหน้า ใช้ตอนที่บริบทรอบ ๆ บอกอยู่แล้วว่าเป็นเวลา
+  const clock = `${pad(d.getHours())}.${pad(d.getMinutes())} น.`;
+  return bare ? clock : `เวลา ${clock}`;
 }
 
 // จัดกลุ่มรายการตามวัน ใช้กับประวัติคะแนนและการแจ้งเตือน

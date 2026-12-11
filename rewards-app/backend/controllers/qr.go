@@ -105,7 +105,7 @@ func QrToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if user == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบบัญชีนี้")
+		web.ErrorCode(w, http.StatusNotFound, "err.auth.notFound", "ไม่พบบัญชีนี้")
 		return
 	}
 
@@ -129,7 +129,7 @@ func RedemptionQr(w http.ResponseWriter, r *http.Request) {
 
 	id, ok := web.PathID(r, "id")
 	if !ok {
-		web.Error(w, http.StatusBadRequest, "รหัสรายการไม่ถูกต้อง")
+		web.ErrorCode(w, http.StatusBadRequest, "err.qr.badId", "รหัสรายการไม่ถูกต้อง")
 		return
 	}
 
@@ -142,7 +142,7 @@ func RedemptionQr(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if row == nil {
-		web.Error(w, http.StatusNotFound, "ไม่พบรายการนี้ หรือรับของไปแล้ว")
+		web.ErrorCode(w, http.StatusNotFound, "err.qr.notFound", "ไม่พบรายการนี้ หรือรับของไปแล้ว")
 		return
 	}
 
