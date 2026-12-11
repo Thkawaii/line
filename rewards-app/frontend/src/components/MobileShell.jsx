@@ -27,7 +27,7 @@ export default function MobileShell({
   const t = useT();
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-mobile flex-col bg-page shadow-[0_0_60px_-30px_rgba(25,59,68,.4)]">
+    <div className="user-shell mx-auto flex min-h-dvh max-w-mobile flex-col bg-page shadow-[0_0_60px_-30px_rgba(25,59,68,.4)]">
       {title && (
         <header
           className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-white px-3 py-3"
