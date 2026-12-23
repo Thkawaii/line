@@ -2,12 +2,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import MobileShell from '../../components/MobileShell';
 import { EventCard } from '../../components/cards';
-import { ChipBar, EmptyState, ImagePlaceholder, Modal, SearchInput, Spinner, useToast } from '../../components/ui';
+import {
+  ChipBar,
+  EmptyState,
+  HeroImage,
+  Modal,
+  SearchInput,
+  Spinner,
+  useToast,
+} from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { dateRange, num, timeRange } from '../../lib/format';
 import { useLanguage } from '../../lib/i18n';
 import { formatDistance, getPosition } from '../../lib/geolocation';
 import { SpecialPointIcon } from '../../components/SpecialPoints';
+import { CheerModal } from '../../components/Cheer';
 
 /**
  * หน้าต่างแจ้งปัญหาเรื่องตำแหน่ง
@@ -18,16 +27,46 @@ import { SpecialPointIcon } from '../../components/SpecialPoints';
  * แต่ละสาเหตุมีหัวข้อ คำอธิบาย และสีของตัวเอง เพราะทางแก้ต่างกันสิ้นเชิง
  * สาเหตุที่ผู้ใช้แก้เองได้จะมีปุ่มลองอีกครั้งให้ ส่วนที่ต้องให้ผู้ดูแลแก้จะไม่มี
  */
-function LocationIssueDialog({ issue, onClose, onRetry, t }) {
+/*
+  ตารางของทั้งสี่กรณีที่ลงทะเบียนด้วยตำแหน่งไม่ผ่าน
+
+  เขียนเป็นตารางเดียวแทนเงื่อนไขซ้อนกันหลายชั้นในตัว JSX
+  เพิ่มกรณีใหม่ก็เติมแถวเดียว ไม่ต้องไปไล่แก้ ternary ที่กระจายอยู่หลายที่
+
+  tone แบ่งตามว่าผู้ใช้แก้เองได้ไหม ไม่ได้แบ่งตามความรุนแรง
+    gold   แก้เองได้ เช่น เดินเข้ามาในบริเวณงาน หรือกดอนุญาตให้ใช้ตำแหน่ง
+    danger แก้เองไม่ได้ ต้องให้ผู้ดูแลระบบจัดการ จึงไม่มีปุ่มลองอีกครั้งให้กดวนเปล่า ๆ
+*/
+const LOCATION_ISSUES = {
+  outside: { tone: 'gold', icon: Icon.Pin, retry: true },
+  denied: { tone: 'gold', icon: Icon.Lock, retry: true },
+  unavailable: { tone: 'gold', icon: Icon.Pin, retry: true },
+  insecure: { tone: 'danger', icon: Icon.Alert, retry: false },
+};
+
+const ISSUE_TONE = {
+  gold: { ring: 'bg-gold-wash text-gold-ink', halo: 'bg-gold/15', hint: 'bg-gold-wash text-gold-ink' },
+  danger: { ring: 'bg-danger-wash text-danger', halo: 'bg-danger/10', hint: 'bg-danger-wash text-danger' },
+};
+
+/**
+ * หน้าต่างบอกว่าทำไมลงทะเบียนด้วยตำแหน่งไม่ผ่าน
+ *
+ * export ไว้เพื่อให้หยิบไปเปิดดูเดี่ยว ๆ ได้ (ดู preview-success-dialog.html)
+ * โดยไม่ต้องเดินออกนอกพื้นที่งานจริงเพื่อดูว่าหน้าตาเป็นยังไง
+ */
+export function LocationIssueDialog({ issue, onClose, onRetry, t }) {
   if (!issue) return null;
 
+  const kind = LOCATION_ISSUES[issue.code] || LOCATION_ISSUES.unavailable;
+  const tone = ISSUE_TONE[kind.tone];
+  const IssueIcon = kind.icon;
   const outside = issue.code === 'outside';
-  const canRetry = issue.code !== 'insecure';
 
   const text = {
     outside: {
       title: t('events.outsideVenueTitle'),
-      detail: t('events.outsideVenueDetail', { distance: formatDistance(issue.distance) }),
+      detail: t('events.outsideVenueDetail'),
       hint: t('events.outsideVenueHint'),
     },
     denied: {
@@ -48,31 +87,52 @@ function LocationIssueDialog({ issue, onClose, onRetry, t }) {
 
   return (
     <Modal open onClose={onClose} size="sm">
-      <div className="p-6 text-center">
-        {/* วงกลมไอคอนใหญ่ตรงกลาง อ่านออกตั้งแต่ยังไม่ทันอ่านตัวหนังสือ
-            ว่าเป็นเรื่องตำแหน่ง ไม่ใช่เรื่องคะแนนหรือสิทธิ์ */}
-        <span
-          className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${
-            outside ? 'bg-gold-wash text-gold-ink' : 'bg-danger/10 text-danger'
-          }`}
-        >
-          <Icon.Pin size={30} />
+      <div className="px-5 pb-5 pt-7 text-center">
+        {/*
+          ไอคอนกลางมีวงจางซ้อนอยู่ข้างหลังอีกชั้น ให้ดูเป็นของที่ตั้งใจวาง
+          ไม่ใช่วงกลมสีพื้นวงเดียวแบบที่ดูเหมือนยังทำไม่เสร็จ
+
+          ไอคอนต่างกันตามกรณี เรื่องตำแหน่งใช้หมุด เรื่องสิทธิ์ใช้แม่กุญแจ
+          ส่วนที่เป็นปัญหาของระบบใช้เครื่องหมายเตือน ผู้ใช้จะได้แยกออกตั้งแต่ยังไม่อ่าน
+        */}
+        <span className={`relative mx-auto grid h-16 w-16 place-items-center rounded-full ${tone.ring}`}>
+          <span className={`absolute -inset-2 -z-10 rounded-full ${tone.halo}`} />
+          <IssueIcon size={28} />
         </span>
 
-        <h2 className="mt-4 text-lg font-bold text-ink">{text.title}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate">{text.detail}</p>
+        <h2 className="mt-4 text-lg font-bold leading-snug text-ink">{text.title}</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate">{text.detail}</p>
 
-        {text.hint && (
-          <p className="mt-3 rounded-[10px] bg-page px-3 py-2.5 text-2xs text-muted">
-            {text.hint}
+        {/*
+          ระยะทางคือตัวเลขที่ผู้ใช้อยากรู้ที่สุดในกรณีนี้ จึงแยกออกมาตัวใหญ่
+          ของเดิมฝังอยู่กลางประโยค ต้องอ่านทั้งบรรทัดก่อนถึงจะเจอ
+        */}
+        {outside && issue.distance != null && (
+          <p className="mt-2 text-2xl font-extrabold leading-none text-gold-ink">
+            {formatDistance(issue.distance)}
           </p>
         )}
 
-        <div className="mt-6 flex gap-2">
-          <button onClick={onClose} className="btn-ghost flex-1">
+        {text.hint && (
+          <p
+            className={`mt-4 flex items-start gap-2 rounded-card px-3.5 py-2.5 text-left text-2xs leading-relaxed ${tone.hint}`}
+          >
+            <span className="mt-px shrink-0">
+              <Icon.Alert size={15} />
+            </span>
+            <span>{text.hint}</span>
+          </p>
+        )}
+
+        {/*
+          กรณีที่กดลองใหม่ไม่ได้ เหลือปุ่มเดียวก็ให้เป็นปุ่มหลักเต็มความกว้าง
+          ไม่ใช่ปุ่มขอบจางเดี่ยว ๆ ซึ่งดูเหมือนหน้าต่างยังขาดปุ่มอีกข้างไป
+        */}
+        <div className="mt-5 flex gap-2.5">
+          <button onClick={onClose} className={kind.retry ? 'btn-ghost flex-1' : 'btn-primary w-full'}>
             {t('common.close')}
           </button>
-          {canRetry && (
+          {kind.retry && (
             <button onClick={onRetry} className="btn-primary flex-1">
               {t('events.tryAgain')}
             </button>
@@ -83,60 +143,140 @@ function LocationIssueDialog({ issue, onClose, onRetry, t }) {
   );
 }
 
+/*
+  เครื่องมือเล็ก ๆ ของหน้าต่างนี้
+*/
+
+// ผู้ใช้ที่ตั้งเครื่องให้ลดการเคลื่อนไหว จะได้เลขเต็มทันทีแทนการนับขึ้น
+const wantsCalm = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * นับเลขจาก 0 ขึ้นไปหาค่าจริง
+ *
+ * คะแนนที่ไต่ขึ้นทำให้สายตาหยุดอยู่ที่ตัวเลขพอดีกับที่หน้าต่างเปิด
+ * ถ้าโผล่มาเป็นเลขนิ่ง ๆ ผู้ใช้มักกวาดตาผ่านไปที่ปุ่มปิดเลย
+ *
+ * ใช้ requestAnimationFrame ไม่ใช่ setInterval เพราะเฟรมจะตรงกับจังหวะวาดจอจริง
+ * และหยุดเองเมื่อแท็บถูกพับไว้เบื้องหลัง
+ */
+function useCountUp(target, duration = 900) {
+  const [value, setValue] = useState(() => (wantsCalm() ? target : 0));
+
+  useEffect(() => {
+    if (wantsCalm()) {
+      setValue(target);
+      return undefined;
+    }
+
+    let frame = 0;
+    const start = performance.now();
+
+    const step = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      // ease-out: พุ่งแรงตอนต้นแล้วค่อย ๆ ชะลอเข้าเลขจริง อ่านเลขท้ายทันพอดี
+      setValue(Math.round(target * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = requestAnimationFrame(step);
+    };
+
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target, duration]);
+
+  return value;
+}
+
+/**
+ * หนึ่งแถวของคะแนนที่ได้รับ
+ *
+ * ไอคอนกับคำกำกับชิดซ้าย ตัวเลขชิดขวาเสมอ ทุกแถวจึงมีขอบขวาตรงกัน
+ * ต่างจากของเดิมที่ทั้งบรรทัดจัดกึ่งกลาง เลขของสองแถวเลยเยื้องกันตามความยาวคำ
+ * และตาต้องไล่หาว่าเลขไหนคู่กับคำไหน
+ *
+ * tabular-nums บังคับให้เลขทุกตัวกว้างเท่ากัน ระหว่างนับขึ้นตัวเลขจะได้ไม่ขยับซ้ายขวา
+ */
+function RewardRow({ icon, label, value, delay }) {
+  const shown = useCountUp(value);
+
+  return (
+    <div
+      className="flex items-center gap-3 px-4 py-3"
+      style={{ animation: `cheer-row .42s ${delay}s cubic-bezier(.22,1,.36,1) backwards` }}
+    >
+      <span className="grid h-9 w-9 shrink-0 place-items-center">{icon}</span>
+
+      <span className="min-w-0 flex-1 text-left text-sm font-medium text-slate">{label}</span>
+
+      <span className="shrink-0 text-[26px] font-extrabold leading-none tabular-nums text-primary">
+        <span className="mr-0.5 align-[3px] text-[17px] font-bold">+</span>
+        {num(shown)}
+      </span>
+    </div>
+  );
+}
+
 /**
  * หน้าต่างยืนยันว่าลงทะเบียนหรือโหวตสำเร็จ
  *
- * ปิดตัวเองหลัง 3 วินาที แต่กดปิดเองก่อนได้
- * ใช้หน้าต่างกลางจอแทนแถบแจ้งเตือนมุมจอ เพราะคะแนนที่ได้รับเป็นผลลัพธ์หลัก
- * ของการกดปุ่ม ควรเห็นชัดว่าได้เท่าไหร่ ไม่ใช่แวบผ่านไปที่มุมจอ
+ * ค้างอยู่จนกว่าผู้ใช้จะกดปิดเอง ไม่มีตัวจับเวลาปิดให้
+ * คะแนนที่ได้รับเป็นผลลัพธ์หลักของการกดปุ่ม ควรอยู่ให้อ่านจนพอใจ
+ * ไม่ใช่หายไปเองตอนที่ยังอ่านไม่จบ จึงใช้หน้าต่างกลางจอแทนแถบแจ้งเตือนมุมจอ
+ * ปิดได้ที่ปุ่มกากบาทมุมบนขวา กดพื้นหลัง หรือกดปุ่ม Esc
+ *
+ * หัวหน้าต่างไล่สีเขียวน้ำทะเลพร้อมเครื่องหมายถูกที่วาดตัวเอง ใช้ภาษาภาพชุดเดียว
+ * กับป็อปอัปเลื่อนระดับสมาชิก (TierLevelUp) ผู้ใช้จะได้รู้ว่าทั้งคู่คือข่าวดี
+ *
+ * export ไว้เพื่อให้หยิบไปเปิดดูเดี่ยว ๆ ได้ (ดู preview-success-dialog.html)
+ * โดยไม่ต้องลงทะเบียนกิจกรรมจริงทุกครั้งที่อยากเช็กหน้าตาหรือจังหวะอนิเมชัน
  */
-function SuccessDialog({ result, onClose, t }) {
-  /*
-    ตั้งเวลาปิดใหม่ทุกครั้งที่หน้าต่างเปิด และเคลียร์ทิ้งเมื่อปิด
-    ถ้าไม่เคลียร์ ผู้ใช้ที่กดปิดเองแล้วลงทะเบียนกิจกรรมถัดไปทันที
-    จะโดนตัวจับเวลาของรอบก่อนปิดหน้าต่างใหม่ทิ้งกลางคัน
-  */
-  useEffect(() => {
-    if (!result) return;
-    const timer = setTimeout(onClose, 3000);
-    return () => clearTimeout(timer);
-  }, [result, onClose]);
-
+export function SuccessDialog({ result, onClose, t }) {
   if (!result) return null;
 
+  // ให้ส่วนเนื้อในเกิดใหม่ทุกครั้งที่หน้าต่างเปิด เลขที่นับขึ้นจะได้เริ่มจากศูนย์เสมอ
+  return <SuccessCard result={result} onClose={onClose} t={t} />;
+}
+
+function SuccessCard({ result, onClose, t }) {
   const voted = result.kind === 'vote';
+  const points = Number(result.points || 0);
+  const special = Number(result.specialPoints || 0);
+  const gotPoints = points > 0 || special > 0;
 
   return (
-    <Modal open onClose={onClose} size="sm">
-      <div className="p-7 text-center">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success-wash text-success">
-          <Icon.CheckCircle size={34} />
-        </span>
+    <CheerModal
+      onClose={onClose}
+      title={t(voted ? 'events.voteSuccess' : 'events.registerSuccess')}
+      note={gotPoints ? t('events.successNote') : null}
+    >
+      {/* ไม่มีคะแนนก็ไม่ส่งเนื้อหาด้านล่างมาเลย หน้าต่างจะเหลือแค่หัวสีเขียว */}
+      {gotPoints && (
+        <div className="divide-y divide-line overflow-hidden rounded-[14px] border border-line bg-page/60">
+          {points > 0 && (
+            <RewardRow
+              delay={0.18}
+              label={t('common.points')}
+              value={points}
+              icon={
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-primary-wash text-primary">
+                  <Icon.StarSparkle size={18} />
+                </span>
+              }
+            />
+          )}
 
-        <h2 className="mt-4 text-lg font-bold text-ink">
-          {t(voted ? 'events.voteSuccess' : 'events.registerSuccess')}
-        </h2>
-
-        {/* คะแนนเป็นพระเอกของหน้าต่างนี้ จึงตัวใหญ่กว่าหัวข้อ */}
-        {result.points > 0 && (
-          <p className="mt-3 text-2xl font-bold text-primary">
-            +{num(result.points)}{' '}
-            <span className="text-base font-normal text-muted">{t('common.points')}</span>
-          </p>
-        )}
-
-        {result.specialPoints > 0 && (
-          <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xl font-bold text-primary">
-            <SpecialPointIcon size={24} />+{num(result.specialPoints)}
-            <span className="text-base font-normal text-muted">{t('points.special')}</span>
-          </p>
-        )}
-
-        <button onClick={onClose} className="btn-ghost mt-6 w-full">
-          {t('common.close')}
-        </button>
-      </div>
-    </Modal>
+          {special > 0 && (
+            <RewardRow
+              delay={points > 0 ? 0.3 : 0.18}
+              label={t('points.special')}
+              value={special}
+              icon={<SpecialPointIcon size={36} />}
+            />
+          )}
+        </div>
+      )}
+    </CheerModal>
   );
 }
 
@@ -297,10 +437,10 @@ export default function Events() {
       >
         {active && (
           <>
-            <ImagePlaceholder src={active.image_url} className="h-48 w-full" />
-            <div className="p-5">
+            <HeroImage src={active.image_url} maxH="max-h-[38vh]" />
+            <div className="p-4">
               <div className="flex items-start gap-2">
-                <h2 className="flex-1 text-xl font-bold leading-snug text-ink">{active.title}</h2>
+                <h2 className="flex-1 text-lg font-bold leading-snug text-ink">{active.title}</h2>
                 <button
                   onClick={() => toggleFavorite(active)}
                   className="text-primary"
@@ -396,6 +536,16 @@ export default function Events() {
                 </section>
               )}
 
+            </div>
+
+            {/*
+              ปุ่มลงทะเบียนยึดติดขอบล่างของหน้าต่าง เหมือนหน้าต่างรายละเอียดของรางวัล
+
+              กิจกรรมที่มีทั้งรายละเอียด กำหนดการ และตัวเลือกโหวต ทำให้เนื้อหายาวเกินจอเตี้ย
+              ถ้าปุ่มไหลไปอยู่ท้ายเนื้อหา ต้องเลื่อนลงจนสุดก่อนถึงจะกดได้
+              ทั้งที่เป็นสิ่งเดียวที่เปิดหน้าต่างนี้มาทำ
+            */}
+            <div className="sticky bottom-0 border-t border-line bg-white px-4 pb-4 pt-3">
               <button
                 onClick={() => {
                   if (active.kind === 'vote' && active.options?.length > 0 && !choice) {
@@ -405,7 +555,7 @@ export default function Events() {
                   register(active, choice);
                 }}
                 disabled={active.joined}
-                className={`mt-6 w-full ${active.kind === 'vote' ? 'btn-gold' : 'btn-primary'}`}
+                className={`w-full ${active.kind === 'vote' ? 'btn-gold' : 'btn-primary'}`}
               >
                 {active.joined
                   ? t(active.kind === 'vote' ? 'events.voted' : 'events.registered')

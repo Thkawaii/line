@@ -34,7 +34,7 @@ export default function LanguagePicker({ className = '', align = 'right' }) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={t('common.language')}
-        className="flex items-center gap-1.5 text-sm text-slate"
+        className="tap flex items-center gap-1.5 text-sm text-slate"
       >
         <Icon.Globe size={18} />
         {current.short}

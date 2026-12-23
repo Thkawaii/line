@@ -33,9 +33,16 @@ const STATUS = {
   archived: { label: 'เก็บเข้าคลัง', className: 'bg-gold-wash text-gold-ink' },
 };
 
+/*
+  ประเภทเนื้อหามีสองแบบ
+
+  เคยมีประเภท "รูปภาพ" ด้วย แต่ทำงานเหมือนประเภทข้อความทุกอย่าง
+  (คิดเวลาอ่านจาก read_seconds เหมือนกัน) ต่างกันแค่ชื่อช่องในฟอร์ม
+  พอประเภทข้อความมีช่องรูปครบทั้งหน้าปกและรูปในเนื้อหาแล้ว ก็ไม่เหลือเหตุผลให้แยก
+  ของเดิมที่เป็นรูปภาพถูกย้ายมาเป็นข้อความด้วย migration 017
+*/
 const KIND = {
   text: { label: 'ข้อความ', icon: Icon.Megaphone },
-  image: { label: 'รูปภาพ', icon: Icon.Eye },
   video: { label: 'วิดีโอ', icon: Icon.Play },
 };
 
@@ -91,6 +98,7 @@ const emptyForm = {
   summary: '',
   body: '',
   imageUrl: '',
+  coverUrl: '',
   kind: 'text',
   category: 'news',
   videoKind: 'upload',
@@ -121,7 +129,13 @@ export default function AdminPr() {
 
   return (
     <AdminShell title="จัดการประชาสัมพันธ์">
-      <div className="mb-4 flex gap-2">
+      {/*
+        flex-wrap กันแท็บดันหน้าให้กว้างเกินจอ
+
+        สองแท็บนี้ชื่อยาว รวมกันแล้วเกิน 320px พอเป็น flex เฉย ๆ ที่ไม่ยอมตัดบรรทัด
+        มันจะดันทั้งหน้าให้กว้างออกไป 42px แล้วมีแถบเลื่อนแนวนอนโผล่ทั้งหน้า
+      */}
+      <div className="mb-4 flex flex-wrap gap-2">
         {[
           { value: 'items', label: 'รายการประชาสัมพันธ์' },
           { value: 'history', label: 'ประวัติการรับคะแนน' },
@@ -291,8 +305,20 @@ function PrForm({ editing, onClose, onSaved }) {
           title: editing.title || '',
           summary: editing.summary || '',
           body: editing.body || '',
-          imageUrl: editing.image_url || '',
-          kind: editing.kind || 'text',
+          /*
+            ย้ายค่าของข้อมูลเดิมมาให้ถูกช่องตอนเปิดฟอร์มแก้ไข
+
+            ข่าวที่สร้างก่อนมีคอลัมน์ cover_url เก็บรูปไว้ใน image_url ช่องเดียว
+            ซึ่งตอนนั้นทำหน้าที่เป็นหน้าปกด้วย จึงต้องเอามาใส่ช่องหน้าปกให้
+            ไม่งั้นพอกดบันทึก หน้าปกเดิมจะหายไปทั้งที่ผู้ดูแลไม่ได้ตั้งใจลบ
+
+            วิดีโอไม่มีรูปในเนื้อหา รูปเดิมของมันคือหน้าปกล้วน ๆ จึงไม่ต้องใส่ซ้ำอีกช่อง
+          */
+          coverUrl: editing.cover_url || editing.image_url || '',
+          imageUrl: editing.kind === 'video' ? '' : editing.image_url || '',
+          // ข่าวเก่าอาจยังเป็นประเภท 'image' ถ้า migration 017 ยังไม่ได้รัน
+          // ประเภทนั้นไม่มีปุ่มให้เลือกแล้ว จึงนับเป็นข้อความไปเลย ปุ่มจะได้ไม่ค้างว่างทั้งแถว
+          kind: editing.kind === 'video' ? 'video' : 'text',
           category: editing.category || 'news',
           videoKind: editing.video_kind || 'upload',
           videoUrl: editing.video_url || '',
@@ -374,7 +400,21 @@ function PrForm({ editing, onClose, onSaved }) {
       title: form.title.trim(),
       summary: form.summary.trim(),
       body: form.body,
-      imageUrl: form.imageUrl,
+      /*
+        วิดีโอส่งหน้าปกไปทั้งสองช่อง ไม่ใช่ล้าง image_url ทิ้ง
+
+        เดิมส่ง imageUrl เป็นค่าว่างเพราะคิดว่าวิดีโอไม่มีรูปในเนื้อหา
+        แต่ image_url คือช่องเก็บหน้าปกเดิมก่อนจะมีคอลัมน์ cover_url
+        ถ้าเซิร์ฟเวอร์ยังเป็นรุ่นก่อนหน้า มันจะไม่รู้จัก coverUrl แล้วข้ามไป
+        พร้อมกับล้าง image_url ตามที่ส่งไป ผลคือวิดีโอไม่เหลือรูปเลยสักช่อง
+        ส่วนประเภทข้อความยังรอดเพราะส่ง imageUrl เป็นค่าจริง จึงดูเหมือนบั๊กเฉพาะวิดีโอ
+
+        ส่งไปทั้งสองช่องแล้วใช้ได้กับเซิร์ฟเวอร์ทั้งรุ่นเก่าและรุ่นใหม่
+        และไม่มีผลข้างเคียงกับหน้าผู้ใช้ เพราะหน้ารายละเอียดของวิดีโอ (VideoReader)
+        ไม่ได้แสดง image_url อยู่แล้ว มีแต่ TextReader ที่แสดง
+      */
+      imageUrl: isVideo ? form.coverUrl : form.imageUrl,
+      coverUrl: form.coverUrl,
       kind: form.kind,
       category: form.category,
       videoKind: form.videoKind,
@@ -400,6 +440,7 @@ function PrForm({ editing, onClose, onSaved }) {
   }
 
   const isVideo = form.kind === 'video';
+
 
   return (
     <Modal open onClose={onClose} size="lg">
@@ -430,7 +471,7 @@ function PrForm({ editing, onClose, onSaved }) {
             <span className="label">
               ประเภทเนื้อหา <span className="text-danger">*</span>
             </span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {Object.entries(KIND).map(([value, info]) => (
                 <button
                   key={value}
@@ -449,7 +490,7 @@ function PrForm({ editing, onClose, onSaved }) {
             </div>
           </div>
 
-          {isVideo ? (
+          {isVideo && (
             <VideoPicker
               form={form}
               setForm={setForm}
@@ -459,13 +500,41 @@ function PrForm({ editing, onClose, onSaved }) {
               onChoose={chooseVideo}
               clipSeconds={clipSeconds}
             />
-          ) : (
+          )}
+
+          {/*
+            รูปหน้าปก ขึ้นทุกประเภท
+
+            ของเดิมเขียนเป็น isVideo ? VideoPicker : ImageCropper คือเลือกได้อย่างใดอย่างหนึ่ง
+            พอกดประเภท "วิดีโอ" ช่องใส่รูปหน้าปกจะหายไปทั้งช่อง ตั้งหน้าปกไม่ได้เลย
+            ทั้งที่การ์ดฝั่งผู้ใช้ใช้รูปเป็นหน้าปกของวิดีโอด้วย (วางปุ่มเล่นทับบนรูป)
+
+            ครอบเป็น 16:9 เพราะรูปนี้ไปอยู่บนกรอบการ์ดแนวนอนในหน้ารายการ
+          */}
+          <ImageCropper
+            value={form.coverUrl}
+            onChange={(url) => setForm((f) => ({ ...f, coverUrl: url }))}
+            aspect={16 / 9}
+            outputWidth={1280}
+            label="รูปหน้าปก"
+          />
+
+          {/*
+            รูปในเนื้อหา มีเฉพาะประเภทข้อความ
+
+            คนละใบกับหน้าปกได้ เพราะคนละที่คนละหน้าที่
+            หน้าปกอยู่บนการ์ดในหน้ารายการ ส่วนรูปนี้อยู่ในหน้ารายละเอียดเหนือเนื้อหา
+            ไม่ใส่ก็ได้ ถ้าข่าวนั้นมีแต่ตัวหนังสือ
+
+            ประเภทวิดีโอไม่มีช่องนี้ เพราะเนื้อหาคือตัวคลิป
+          */}
+          {!isVideo && (
             <ImageCropper
               value={form.imageUrl}
               onChange={(url) => setForm((f) => ({ ...f, imageUrl: url }))}
               aspect={16 / 9}
               outputWidth={1280}
-              label={form.kind === 'image' ? 'รูปภาพ' : 'รูปหน้าปก'}
+              label="รูปภาพ"
             />
           )}
 
@@ -815,7 +884,6 @@ function PrHistory() {
             options={[
               { value: 'all', label: 'ประเภททั้งหมด' },
               { value: 'text', label: 'ข้อความ' },
-              { value: 'image', label: 'รูปภาพ' },
               { value: 'video', label: 'วิดีโอ' },
             ]}
             value={filters.kind}

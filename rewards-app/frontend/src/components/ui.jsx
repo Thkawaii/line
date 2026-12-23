@@ -68,7 +68,14 @@ export function Notice({ children, tone = 'error' }) {
 }
 
 /* กล่องซ้อนแบบในดีไซน์: พื้นหลังมืด กดนอกกล่องเพื่อปิด */
-export function Modal({ open, onClose, children, size = 'md' }) {
+/*
+  enter  ค่า CSS animation (เช่น 'cheer-card .5s ease-out') ที่จะใส่ให้ "ตัวกรอบ" ตอนเปิด
+
+  ต้องใส่ที่ตัวกรอบเท่านั้น ห้ามใส่ที่เนื้อหาข้างใน
+  เพราะกรอบมีพื้นขาวของตัวเอง และขนาดกรอบคิดจากกล่องจริงของลูกซึ่ง transform ไม่ได้ทำให้เปลี่ยน
+  ถ้าไปย่อเนื้อหาข้างใน กรอบจะยังเท่าเดิม พื้นขาวรอบ ๆ เลยโผล่เป็นขอบให้เห็นตอนอนิเมชันเล่น
+*/
+export function Modal({ open, onClose, children, size = 'md', enter }) {
   const t = useT();
 
   useEffect(() => {
@@ -85,15 +92,32 @@ export function Modal({ open, onClose, children, size = 'md' }) {
   if (!open) return null;
   const widths = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-2xl', xl: 'max-w-4xl' };
 
+  /*
+    ขอบข้าง 20px ไม่ใช่ 16px หน้าต่างจะได้ไม่ชิดขอบจอจนดูเป็นแผ่นเต็มหน้า
+    เห็นพื้นหลังที่มืดลงทั้งสองข้างชัดขึ้น รู้ว่าเป็นหน้าต่างที่ลอยทับอยู่
+  */
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center px-5 py-4"
+      role="dialog"
+      aria-modal="true"
+    >
       <button
         className="absolute inset-0 cursor-default bg-ink/45"
         aria-label={t('common.closeWindow')}
         onClick={onClose}
       />
+      {/*
+        overflow-x-hidden ใส่ไว้ตรง ๆ ไม่ได้เปลี่ยนการตัดขอบจากเดิม
+
+        เพราะ overflow-y: auto ทำให้เบราว์เซอร์คิด overflow-x จาก visible เป็น auto อยู่แล้ว
+        เนื้อหาที่ล้นด้านข้างจึงถูกตัดอยู่ก่อนแล้ว ต่างกันแค่ "มีแถบเลื่อนโผล่มาให้เห็น"
+        ระบุเป็น hidden จึงได้ผลเหมือนเดิมทุกอย่าง แต่ไม่มีแถบเลื่อนแนวนอนแวบขึ้นมา
+        เวลาเนื้อหาข้างในขยับเกินขอบชั่วครู่ (เช่นอนิเมชันตอนเปิดหน้าต่าง)
+      */}
       <div
-        className={`relative z-10 w-full ${widths[size]} max-h-[88vh] overflow-y-auto rounded-2xl bg-white shadow-pop`}
+        className={`relative z-10 w-full ${widths[size]} max-h-[88vh] overflow-y-auto overflow-x-hidden rounded-2xl bg-white shadow-pop`}
+        style={enter ? { animation: enter } : undefined}
       >
         {onClose && (
           <button
@@ -278,6 +302,39 @@ export function SegmentedToggle({ options, value, onChange }) {
 
 /* ใช้แทนรูปที่ยังไม่มีไฟล์จริง ดีไซน์วางเป็นบล็อกสีเทาไว้
    fit="contain" ใช้เมื่อต้องการเห็นของทั้งชิ้น เช่น หน้ารายละเอียดของรางวัล */
+/**
+ * รูปหัวหน้าต่างรายละเอียด แสดงเต็มภาพ ไม่มีแถบว่างข้าง ๆ และไม่ถูกตัดขอบ
+ *
+ * กรอบที่ตั้งสัดส่วนตายตัวไว้จะเจอปัญหาอย่างใดอย่างหนึ่งเสมอ เพราะรูปที่ทีมอัปโหลด
+ * ไม่ได้สัดส่วนเดียวกันทุกใบ
+ *
+ *   object-contain  รูปอยู่ครบ แต่ใบที่สัดส่วนไม่ตรงกรอบจะมีแถบว่างซ้ายขวา
+ *   object-cover    เต็มกรอบก็จริง แต่ถูกตัดขอบทิ้ง ข้อความบนรูปหายไปด้วย
+ *
+ * ที่นี่จึงไม่ตั้งสัดส่วนของกรอบเลย ปล่อยให้ความสูงเดินตามสัดส่วนจริงของรูปแต่ละใบ
+ * ผลคือรูปเต็มความกว้างพอดีทุกใบ ไม่มีแถบว่าง และไม่โดนตัด
+ *
+ * maxH มีไว้กันรูปแนวตั้งที่สูงจนกินทั้งหน้าต่าง เฉพาะกรณีที่เกินจริง ๆ
+ * object-cover จึงค่อยเข้ามาครอปส่วนเกิน ซึ่งยังเต็มความกว้างอยู่ดี
+ *
+ * ตอนยังไม่มีรูป ใช้สัดส่วนใน ratio จองที่ไว้ก่อน หน้าต่างจะได้ไม่สูงยุบเป็นศูนย์
+ */
+export function HeroImage({
+  src,
+  alt = '',
+  maxH = 'max-h-[40vh]',
+  ratio = 'aspect-[16/10]',
+  className = '',
+}) {
+  if (!src) {
+    return <div className={`w-full bg-[#D9D9D9] ${ratio} ${className}`} aria-hidden="true" />;
+  }
+
+  return (
+    <img src={src} alt={alt} className={`w-full object-cover ${maxH} ${className}`} loading="lazy" />
+  );
+}
+
 export function ImagePlaceholder({ src, alt = '', className = '', fit = 'cover' }) {
   if (src) {
     return (

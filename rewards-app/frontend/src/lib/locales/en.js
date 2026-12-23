@@ -6,6 +6,8 @@ export default {
   'common.seeAll': 'See all',
   'common.all': 'All',
   'common.copy': 'Copy',
+  'common.copied': 'Copied',
+  'common.copyFailed': "Couldn't copy automatically — press and hold the text to copy it",
   'common.notifications': 'Notifications',
   'common.language': 'Language',
   'common.cancel': 'Cancel',
@@ -70,6 +72,7 @@ export default {
   'events.openDetails': 'View details of {{title}}',
   'events.registerSuccess': 'Registered successfully',
   'events.voteSuccess': 'Vote submitted',
+  'events.successNote': 'The points are already in your account',
   'events.earnedPoints': 'You earned {{points}} points',
   'events.earnedSpecial': 'You earned {{points}} special points',
 
@@ -95,7 +98,7 @@ export default {
   'rewards.remaining': '{{count}} left',
   'rewards.stock': 'In stock: {{count}}',
   'rewards.needMore': '*{{points}} more points needed',
-  'rewards.yourPointsIs': '(Your balance: {{points}} points)',
+  'rewards.yourPointsIs': 'Your balance: {{points}}',
   'rewards.details': 'Details',
   'rewards.howTo': 'How to collect',
   'rewards.conditions': 'Redemption conditions',
@@ -104,6 +107,7 @@ export default {
   'rewards.successHint':
     'Please collect your reward at the General Affairs and Human Resources Department (GA&ER).',
   'rewards.goMyRewards': 'My rewards',
+  'rewards.successUsed': '{{points}} {{unit}} spent',
 
   'profile.title': 'Profile',
   'profile.name': 'Name',
@@ -169,10 +173,13 @@ export default {
   'myRewards.showQr': 'QR CODE',
   'myRewards.qrTitle': 'QR code for collection',
   'myRewards.qrExpiresIn': 'This QR expires when the timer runs out — tap to refresh',
+  'myRewards.qrExpiresLabel': 'Expires in',
+  'myRewards.qrRenew': 'New code',
   'myRewards.qrHint': 'Show this QR code to staff to collect your reward',
   'myRewards.qrExpired': 'QR code expired — tap to get a new one',
   'myRewards.copied': 'Reference code copied',
   'myRewards.copy': 'Copy reference code',
+  'myRewards.copyShort': 'Copy',
   'myRewards.qrImageAlt': 'QR code for collecting your reward',
 
   'notifications.title': 'Notifications',
@@ -280,7 +287,7 @@ export default {
   /* Location problem dialog */
   'events.tryAgain': 'Try again',
   'events.outsideVenueTitle': 'You are not at the venue',
-  'events.outsideVenueDetail': 'You are about {{distance}} away from the venue',
+  'events.outsideVenueDetail': 'Right now you are about this far from the venue',
   'events.outsideVenueHint': 'Please come to the venue, then register again',
   'events.locationDeniedTitle': 'Location access is blocked',
   'events.locationDeniedHint':
@@ -288,7 +295,7 @@ export default {
   'events.locationUnavailableTitle': 'Could not find your location',
   'events.locationUnavailableHint':
     'Turn on GPS, or step outside for a moment, then try again',
-  'events.locationInsecureTitle': 'This site is not served over https',
+  'events.locationInsecureTitle': 'Something went wrong',
 
   /* Announcements */
   'pr.title': 'Announcements',

@@ -6,6 +6,8 @@ export default {
   'common.seeAll': 'すべて見る',
   'common.all': 'すべて',
   'common.copy': 'コピー',
+  'common.copied': 'コピーしました',
+  'common.copyFailed': '自動コピーができません。テキストを長押ししてコピーしてください',
   'common.notifications': 'お知らせ',
   'common.language': '言語',
   'common.cancel': 'キャンセル',
@@ -70,6 +72,7 @@ export default {
   'events.openDetails': '{{title}}の詳細を見る',
   'events.registerSuccess': '申し込みが完了しました',
   'events.voteSuccess': '投票が完了しました',
+  'events.successNote': 'ポイントはアカウントに加算されました',
   'events.earnedPoints': '{{points}} ポイント獲得',
   'events.earnedSpecial': '{{points}} 特別ポイント獲得',
 
@@ -95,7 +98,7 @@ export default {
   'rewards.remaining': '残り{{count}}点',
   'rewards.stock': '残り：{{count}}点',
   'rewards.needMore': '*あと{{points}}ポイント必要',
-  'rewards.yourPointsIs': '（保有ポイント：{{points}}ポイント）',
+  'rewards.yourPointsIs': '保有ポイント：{{points}}',
   'rewards.details': '詳細',
   'rewards.howTo': '受け取り方法',
   'rewards.conditions': '交換条件',
@@ -104,6 +107,7 @@ export default {
   'rewards.successHint':
     '総務人事部（GA&ER）でお受け取りください。',
   'rewards.goMyRewards': 'マイ景品',
+  'rewards.successUsed': '{{points}}{{unit}}を使用',
 
   'profile.title': 'プロフィール',
   'profile.name': '氏名',
@@ -169,10 +173,13 @@ export default {
   'myRewards.showQr': 'QRコード',
   'myRewards.qrTitle': '景品受け取り用QRコード',
   'myRewards.qrExpiresIn': '残り時間が0になると無効です。タップして再取得できます',
+  'myRewards.qrExpiresLabel': '有効期限',
+  'myRewards.qrRenew': '再取得',
   'myRewards.qrHint': 'このQRコードを係員に提示して景品をお受け取りください',
   'myRewards.qrExpired': 'QRコードの有効期限が切れました。タップして再取得してください',
   'myRewards.copied': '参照コードをコピーしました',
   'myRewards.copy': '参照コードをコピー',
+  'myRewards.copyShort': 'コピー',
   'myRewards.qrImageAlt': '景品受け取り用QRコード',
 
   'notifications.title': 'お知らせ',
@@ -280,7 +287,7 @@ export default {
   /* 位置情報の問題ダイアログ */
   'events.tryAgain': 'もう一度試す',
   'events.outsideVenueTitle': '会場の範囲外です',
-  'events.outsideVenueDetail': '会場から約 {{distance}} 離れています',
+  'events.outsideVenueDetail': '現在、会場からの距離は約',
   'events.outsideVenueHint': '会場までお越しいただき、もう一度登録してください',
   'events.locationDeniedTitle': '位置情報の使用が許可されていません',
   'events.locationDeniedHint':
@@ -288,7 +295,7 @@ export default {
   'events.locationUnavailableTitle': '位置を取得できませんでした',
   'events.locationUnavailableHint':
     'GPS をオンにするか、屋外に出てからもう一度お試しください',
-  'events.locationInsecureTitle': 'https で配信されていません',
+  'events.locationInsecureTitle': 'エラーが発生しました',
 
   /* お知らせ */
   'pr.title': 'お知らせ',

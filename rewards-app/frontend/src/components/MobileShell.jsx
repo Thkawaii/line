@@ -36,7 +36,7 @@ export default function MobileShell({
           {back ? (
             <button
               onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
-              className="flex items-center gap-0.5 text-slate"
+              className="tap flex items-center gap-0.5 text-slate"
               aria-label={t('common.back')}
             >
               <Icon.Back size={20} />
@@ -49,7 +49,7 @@ export default function MobileShell({
           <h1 className="flex-1 truncate text-center text-[19px] font-bold text-primary">{title}</h1>
 
           {bell ? (
-            <Link to="/notifications" className="relative w-14 text-right text-slate" aria-label={t('common.notifications')}>
+            <Link to="/notifications" className="tap w-14 text-right text-slate" aria-label={t('common.notifications')}>
               <Icon.Bell size={22} className="ml-auto" />
               {unread > 0 && (
                 <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-danger ring-2 ring-white" />
