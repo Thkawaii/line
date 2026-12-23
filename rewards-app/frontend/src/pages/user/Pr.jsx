@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import MobileShell from '../../components/MobileShell';
 import PolicyBody from '../../components/PolicyBody';
-import { ChipBar, EmptyState, Notice, Spinner } from '../../components/ui';
+import { ChipBar, EmptyState, HeroImage, Notice, Spinner } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { thaiDate } from '../../lib/format';
 import { useT } from '../../lib/i18n';
@@ -188,15 +188,31 @@ function percentOf(item) {
 function Cover({ item }) {
   const t = useT();
   const badge = badgeOf(item);
-  const cover = item.image_url;
+  /*
+    การ์ดใช้ cover_url ถ้ามี ถ้าไม่มีก็ใช้รูปในเนื้อหาเป็นหน้าปกเหมือนเดิม
+
+    ข่าวเก่าทุกชิ้นไม่มี cover_url จึงตกมาที่ image_url เองโดยไม่ต้องแก้ข้อมูลย้อนหลัง
+    ส่วนหน้ารายละเอียดใช้ image_url เสมอ เพราะนั่นคือรูปของเนื้อหา ไม่ใช่รูปหน้าปก
+  */
+  const cover = item.cover_url || item.image_url;
   const percent = percentOf(item);
 
   return (
-    <div className="relative aspect-[16/9] bg-page">
+    <div className="relative bg-page">
+      {/*
+        ความสูงเดินตามสัดส่วนจริงของรูป ไม่ได้ตั้งกรอบเป็น 16:9 ตายตัว
+
+        รูปประชาสัมพันธ์เป็นภาพที่ออกแบบมาทั้งใบ มีทั้งหัวเรื่องและลิงก์อยู่บนรูป
+        ของเดิมครอบด้วย 16:9 คู่กับ object-cover รูปที่กว้างกว่านั้นจึงถูกตัดขอบซ้ายขวา
+        เช่น "Sport Day 2026" เหลือเป็น "t Day 2026"
+
+        ป้ายหมวด ปุ่มเล่น และแถบความคืบหน้าเป็น absolute อยู่แล้ว
+        จึงเกาะตามขนาดจริงของรูปได้เอง ไม่ต้องรู้ความสูงล่วงหน้า
+      */}
       {cover ? (
-        <img src={cover} alt="" className="h-full w-full object-cover" />
+        <HeroImage src={cover} maxH="max-h-[240px]" ratio="aspect-[16/9]" />
       ) : (
-        <div className="grid h-full w-full place-items-center text-line">
+        <div className="grid aspect-[16/9] w-full place-items-center text-line">
           <Icon.Megaphone size={40} />
         </div>
       )}
@@ -389,7 +405,17 @@ export function PrDetailPage() {
   );
 
   return (
-    <MobileShell title={item.title} back="/pr">
+    /*
+      แถบบนใช้ชื่อหมวด ไม่ใช่ชื่อข่าว
+
+      ชื่อข่าวยาวกว่าที่ว่างระหว่างปุ่มย้อนกลับกับกระดิ่งเกือบทุกชิ้น
+      จึงโดนตัดท้ายเป็น "วิดีโอแนะนำการใช้ง..." อ่านไม่รู้เรื่อง
+      และยังซ้ำกับหัวข้อตัวใหญ่ในเนื้อหาซึ่งแสดงเต็มอยู่แล้วทั้ง TextReader และ VideoReader
+
+      สถานะกำลังโหลดกับหน้าไม่พบข่าวของหน้านี้ก็ใช้ชื่อหมวดอยู่แล้ว
+      ของเดิมจึงสลับหัวข้อกลางคันตอนโหลดเสร็จด้วย
+    */
+    <MobileShell title={t('pr.title')} back="/pr">
       {item.kind === 'video' ? (
         <VideoReader item={item} report={report} status={status} claimBar={claimBar} />
       ) : (

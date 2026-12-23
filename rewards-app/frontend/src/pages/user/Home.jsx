@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api';
 import MobileShell from '../../components/MobileShell';
 import { Icon } from '../../components/icons';
-import { ImagePlaceholder, Spinner } from '../../components/ui';
+import { HeroImage, ImagePlaceholder, Spinner } from '../../components/ui';
 import TierProgress from '../../components/TierProgress';
 import { dateRange, num, timeRange } from '../../lib/format';
 import { tierCard, tierCircle, tierIcon } from '../../lib/tier';
@@ -18,7 +18,16 @@ import LanguagePicker from '../../components/LanguagePicker';
  */
 function BannerSlide({ banner }) {
   const t = useT();
-  const image = <ImagePlaceholder src={banner.image_url} className="h-40 w-full rounded-card" />;
+  // แบนเนอร์เป็นรูปที่ออกแบบมาทั้งใบ ถ้าครอบด้วยความสูงตายตัวแล้วครอป ข้อความบนรูปจะหายไป
+  const image = (
+    <HeroImage
+      src={banner.image_url}
+      alt={banner.title || ''}
+      maxH="max-h-[200px]"
+      ratio="aspect-[2/1]"
+      className="rounded-card"
+    />
+  );
   const link = (banner.link_url || '').trim();
 
   if (!link) return image;
@@ -80,7 +89,7 @@ export default function Home() {
           <span className="text-sm text-slate">
             {t('home.greeting', { name: user.display_name.split(' ')[0] })}
           </span>
-          <Link to="/notifications" className="text-slate" aria-label={t('common.notifications')}>
+          <Link to="/notifications" className="tap text-slate" aria-label={t('common.notifications')}>
             <Icon.Bell size={22} />
           </Link>
         </div>
@@ -94,7 +103,7 @@ export default function Home() {
               <TierIcon size={18} />
             </span>
             <span className={`flex-1 text-base font-bold ${theme.title}`}>{user.tier}</span>
-            <Link to="/points/history" className={`flex items-center text-sm ${theme.link}`}>
+            <Link to="/points/history" className={`tap flex items-center text-sm ${theme.link}`}>
               {t('home.pointsHistory')} <Icon.Next size={14} />
             </Link>
           </div>
@@ -197,7 +206,7 @@ export default function Home() {
               </span>
               {t('home.rewards')}
             </h2>
-            <Link to="/rewards" className="flex items-center text-sm text-primary">
+            <Link to="/rewards" className="tap flex items-center text-sm text-primary">
               {t('common.seeAll')} <Icon.Next size={14} />
             </Link>
           </div>
@@ -207,9 +216,22 @@ export default function Home() {
               <button
                 key={reward.id}
                 onClick={() => navigate(`/rewards?focus=${reward.id}`)}
-                className="card w-40 shrink-0 overflow-hidden text-left"
+                /*
+                  flex-col ไม่ได้ใส่เพื่อจัดวาง แต่เพื่อกันปุ่มจัดเนื้อหากลางแนวตั้งเอง
+
+                  การ์ดในแถวนี้ถูกยืดให้สูงเท่าใบที่สูงที่สุด และเบราว์เซอร์จัดเนื้อหา
+                  ข้างใน button ให้อยู่กลางแนวตั้งโดยปริยาย ใบที่รูปเตี้ยกว่าจึงมีช่องว่าง
+                  โผล่เหนือรูป ดูเหมือนรูปไม่เต็มกรอบ
+                  พอเป็น flex-col เนื้อหาจะเริ่มจากขอบบนเสมอ ที่ว่างไปกองอยู่ข้างล่างแทน
+                */
+                className="card flex w-40 shrink-0 flex-col overflow-hidden text-left"
               >
-                <ImagePlaceholder src={reward.image_url} className="aspect-square w-full" />
+                {/*
+                  กรอบจัตุรัสคู่กับ object-cover ตัดขอบซ้ายขวาของรูปที่กว้างกว่าจัตุรัสทิ้ง
+                  โลโก้บนรูปเลยเหลือไม่ครบ เช่น KOBELCO กลายเป็น OBELCO
+                  ใช้สัดส่วนจริงของรูปแทน เพดาน 160px เท่าด้านของจัตุรัสเดิม
+                */}
+                <HeroImage src={reward.image_url} maxH="max-h-40" ratio="aspect-square" />
                 <div className="p-2.5">
                   <p className="line-clamp-2 text-sm font-semibold text-ink">{reward.name}</p>
                   <p className="mt-1 flex items-center gap-1 text-sm font-bold text-primary">
@@ -234,7 +256,7 @@ export default function Home() {
               </span>
               {t('home.events')}
             </h2>
-            <Link to="/events" className="flex items-center text-sm text-primary">
+            <Link to="/events" className="tap flex items-center text-sm text-primary">
               {t('common.seeAll')} <Icon.Next size={14} />
             </Link>
           </div>

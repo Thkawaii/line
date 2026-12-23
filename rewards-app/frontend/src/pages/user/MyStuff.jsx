@@ -16,6 +16,7 @@ import {
 } from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { countdown, dateTime, num } from '../../lib/format';
+import { copyText } from '../../lib/clipboard';
 import { useLanguage } from '../../lib/i18n';
 
 export function FavoritesPage() {
@@ -61,7 +62,8 @@ export function FavoritesPage() {
           hint={t('favorites.emptyHint')}
         />
       ) : type === 'reward' ? (
-        <div className="grid grid-cols-2 gap-3 px-4 pb-6">
+        /* คอลัมน์เดินตามความกว้างจริง เหมือนหน้าของรางวัล จอแคบจะเหลือคอลัมน์เดียวเอง */
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 px-4 pb-6">
           {items.map((reward) => (
             <RewardCard
               key={reward.id}
@@ -100,13 +102,53 @@ QR ที่หมดอายุในไม่กี่นาทีจึง�
 หมดเวลาแล้วไม่ปิดหน้าต่างทิ้ง แต่ขอรหัสใหม่ให้เอง
 คนที่ยืนต่อแถวอยู่ไม่ควรต้องย้อนกลับไปกดใหม่ตั้งแต่ต้น
 */
-function RewardQrModal({ item, onClose }) {
+/*
+  กันหน้าจอดับระหว่างถือ QR รอให้เจ้าหน้าที่สแกน
+
+  Screen Wake Lock ใช้ได้เฉพาะหน้าที่เปิดผ่าน https และเบราว์เซอร์ที่รองรับเท่านั้น
+  ไม่มีก็ข้ามไปเงียบ ๆ เพราะเป็นของเสริม ไม่ใช่สิ่งที่หน้าต่างนี้ต้องมีถึงจะทำงานได้
+
+  ระบบจะปล่อยสิทธิ์คืนเองเมื่อผู้ใช้สลับไปแอปอื่น จึงต้องขอใหม่ตอนกลับมาที่หน้านี้
+*/
+function useScreenAwake(active) {
+  useEffect(() => {
+    if (!active || typeof navigator.wakeLock?.request !== 'function') return undefined;
+
+    let lock = null;
+    let closed = false;
+
+    const hold = async () => {
+      try {
+        lock = await navigator.wakeLock.request('screen');
+      } catch {
+        // ผู้ใช้ปิดไว้ หรือเครื่องอยู่ในโหมดประหยัดแบต ปล่อยให้จอดับตามปกติ
+      }
+    };
+
+    const onVisible = () => {
+      if (!closed && document.visibilityState === 'visible') hold();
+    };
+
+    hold();
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      closed = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      lock?.release?.().catch(() => {});
+    };
+  }, [active]);
+}
+
+export function RewardQrModal({ item, onClose }) {
   const { t } = useLanguage();
   const toast = useToast();
   const [info, setInfo] = useState(null);
   const [image, setImage] = useState('');
   const [left, setLeft] = useState(0);
   const [error, setError] = useState('');
+
+  useScreenAwake(!!item);
 
   const refresh = useCallback(async () => {
     if (!item) return;
@@ -115,7 +157,16 @@ function RewardQrModal({ item, onClose }) {
       const data = await api.myRewardQr(item.id);
       setInfo(data);
       setLeft(data.expiresIn);
-      setImage(await QRCode.toDataURL(data.token, { width: 520, margin: 1 }));
+
+      /*
+        width 720 เพราะ QR แสดงกว้าง 236px บนจอที่มีความละเอียด 3 เท่า
+        ถ้าสร้างมาเล็กกว่านั้นแล้วมายืดด้วย CSS ขอบของช่องสี่เหลี่ยมจะเบลอ
+        กล้องเครื่องสแกนอ่านยากขึ้น
+
+        margin 2 คือขอบขาวรอบ QR นับเป็นจำนวนช่อง ของเดิมใช้ 1 ซึ่งบางกว่า
+        ที่มาตรฐานแนะนำ ขอบขาวแคบไปทำให้เครื่องสแกนหาตำแหน่งมุมไม่เจอ
+      */
+      setImage(await QRCode.toDataURL(data.token, { width: 720, margin: 2 }));
     } catch (err) {
       setError(err.message);
     }
@@ -138,18 +189,18 @@ function RewardQrModal({ item, onClose }) {
   }, [left, info, refresh]);
 
   async function copyRef() {
-    try {
-      await navigator.clipboard.writeText(item.ref_code);
-      toast(t('myRewards.copied'), 'primary');
-    } catch {
-      // เบราว์เซอร์บางตัวไม่ให้คัดลอกถ้าหน้าไม่ได้เปิดผ่าน https
-      // รหัสยังอ่านได้ด้วยตาอยู่แล้ว จึงไม่ต้องขัดจังหวะผู้ใช้ด้วยข้อความแจ้งเตือน
-    }
+    const copied = await copyText(item.ref_code);
+    // บอกผลตามจริงเสมอ ของเดิมพลาดแล้วเงียบ ผู้ใช้กดซ้ำหลายครั้งโดยไม่รู้ว่าเกิดอะไรขึ้น
+    toast(t(copied ? 'myRewards.copied' : 'common.copyFailed'), copied ? 'primary' : 'dark');
   }
+
+  // เหลือไม่ถึงหนึ่งนาที เปลี่ยนเป็นสีเหลืองอำพัน ผู้ใช้จะได้เห็นเองว่าใกล้หมดแล้ว
+  // โดยไม่ต้องจ้องตัวเลข ตอนที่กำลังยื่นจอให้เจ้าหน้าที่
+  const urgent = left > 0 && left <= 60;
 
   return (
     <Modal open={!!item} onClose={onClose} size="sm">
-      <div className="p-5">
+      <div className="qr-sheet p-5">
         {/*
           หัวเรื่องเว้นที่ทางขวาไว้ให้ปุ่มปิดของ Modal ซึ่งลอยอยู่มุมขวาบนเสมอ
 
@@ -161,46 +212,99 @@ function RewardQrModal({ item, onClose }) {
           <p className="mt-0.5 truncate text-2xs text-muted">{item?.name}</p>
         </div>
 
-        {/* รหัสอ้างอิงอยู่เหนือ QR เพราะเป็นทางสำรองตอนกล้องเจ้าหน้าที่อ่านไม่ติด
-            ให้เขาพิมพ์รหัสเข้าเครื่องสแกนได้เลยโดยไม่ต้องปิดหน้าต่างนี้ */}
-        <div className="mt-4 flex items-center gap-3 rounded-card bg-page px-3 py-2.5">
+        {/*
+          รหัสอ้างอิงอยู่เหนือ QR เพราะเป็นทางสำรองตอนกล้องเจ้าหน้าที่อ่านไม่ติด
+          ให้เขาพิมพ์รหัสเข้าเครื่องสแกนได้เลยโดยไม่ต้องปิดหน้าต่างนี้
+
+          แต่ทำให้เบากว่าเดิม เส้นบางพื้นขาว ไม่ใช่แถบสีทึบ
+          เพราะพระเอกของหน้าต่างนี้คือ QR ด้านล่าง ไม่ใช่รหัส
+        */}
+        <div className="mt-4 flex items-center gap-3 rounded-card border border-line px-3.5 py-2.5">
           <div className="min-w-0 flex-1">
             <p className="text-2xs text-muted">{t('myRewards.refCode')}</p>
-            <p className="truncate text-sm font-bold tabular-nums text-ink">{item?.ref_code}</p>
+            <p className="select-all truncate text-sm font-bold tracking-wide tabular-nums text-ink">
+              {item?.ref_code}
+            </p>
           </div>
           <button
             onClick={copyRef}
-            className="flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-2xs font-semibold text-primary shadow-card"
+            aria-label={t('myRewards.copy')}
+            className="flex shrink-0 items-center gap-1 rounded-pill px-2.5 py-1.5 text-2xs font-semibold text-primary hover:bg-primary-wash"
           >
             <Icon.Copy size={16} />
-            {t('myRewards.copy')}
+            {t('myRewards.copyShort')}
           </button>
         </div>
 
-        <div className="mt-3 rounded-card border border-line p-4 text-center">
-          {error ? (
-            <Notice>{error}</Notice>
-          ) : !image ? (
-            <Spinner />
-          ) : (
-            <img src={image} alt={t('myRewards.qrImageAlt')} className="mx-auto w-52 max-w-full" />
-          )}
+        <div className="mt-3 overflow-hidden rounded-card border border-line bg-white">
+          {/*
+            พื้นขาวล้วนรอบ QR ไม่ใช่สีพื้นหลังของแอป เพราะเครื่องสแกนอ่านจาก
+            ความต่างระหว่างขาวกับดำ พื้นสีเทาอ่อนลดความต่างนั้นลงโดยไม่จำเป็น
+          */}
+          <div className="qr-plate p-4">
+            {error ? (
+              <div>
+                <Notice>{error}</Notice>
+                <button onClick={refresh} className="btn-ghost btn-sm mt-3 w-full">
+                  <Icon.Refresh size={16} /> {t('myRewards.qrRenew')}
+                </button>
+              </div>
+            ) : (
+              /*
+                กล่องสี่เหลี่ยมจัตุรัสกว้างเท่า QR จริง จองที่ไว้ล่วงหน้าพอดีกับของที่จะมา
+                หน้าต่างจึงไม่กระโดดขยายตอนรูปโหลดเสร็จ ซึ่งเป็นจังหวะที่นิ้วผู้ใช้
+                มักอยู่เหนือจอพอดี และไม่มีที่ว่างเหลือเกินจำเป็นบนจอเล็ก
+              */
+              <div className="qr-square mx-auto grid aspect-square w-[236px] max-w-full place-items-center">
+                {image ? (
+                  <img src={image} alt={t('myRewards.qrImageAlt')} className="w-full" />
+                ) : (
+                  <Spinner />
+                )}
+              </div>
+            )}
+          </div>
 
-          {/* นับถอยหลังเป็นของจริง หมดแล้วระบบขอรหัสใหม่ให้เอง
-              ปุ่มนี้ไว้กดเร่งเองตอนที่ไม่อยากรอให้ครบเวลา */}
-          <button
-            onClick={refresh}
-            className="mx-auto mt-3 flex items-center gap-2 rounded-full bg-primary-wash px-3 py-1.5 text-primary-dark"
-            aria-label={t('myRewards.qrExpired')}
+          {/*
+            เวลาที่เหลือ
+
+            ของเดิมเป็นปุ่มทรงแคปซูลที่มีไอคอนรีเฟรชกับตัวเลขอยู่ด้วยกัน
+            อ่านไม่ออกว่าตัวเลขนั้นกำลังนับถอยหลังอยู่ หรือเป็นปุ่มที่ต้องกด
+            ส่วนคำอธิบายไปอยู่เป็นตัวเล็กสีเทาข้างล่างอีกที
+
+            ที่นี่แยกเป็นสองอย่างชัด ๆ ซ้ายคือสถานะ (อ่านอย่างเดียว) ขวาคือปุ่ม
+            เหลือไม่ถึงหนึ่งนาทีทั้งแถวเปลี่ยนเป็นสีเหลืองอำพัน เห็นได้โดยไม่ต้องอ่านตัวเลข
+          */}
+          <div
+            className={`flex items-center justify-between gap-3 border-t border-line px-4 py-3 ${
+              urgent ? 'bg-gold-wash' : 'bg-page/50'
+            }`}
           >
-            <Icon.Refresh size={16} />
-            <span className="text-sm font-bold tabular-nums">{countdown(left)}</span>
-          </button>
-          <p className="mt-1.5 text-2xs text-muted">{t('myRewards.qrExpiresIn')}</p>
+            <span
+              className={`flex items-center gap-1.5 text-2xs ${urgent ? 'text-gold-ink' : 'text-muted'}`}
+            >
+              <Icon.Clock size={15} />
+              {t('myRewards.qrExpiresLabel')}
+              <b className={`text-sm tabular-nums ${urgent ? 'text-gold-ink' : 'text-ink'}`}>
+                {countdown(left)}
+              </b>
+            </span>
+
+            <button
+              onClick={refresh}
+              className="flex shrink-0 items-center gap-1 rounded-pill bg-white px-2.5 py-1.5 text-2xs font-semibold text-primary shadow-card hover:bg-primary-wash"
+            >
+              <Icon.Refresh size={15} />
+              {t('myRewards.qrRenew')}
+            </button>
+          </div>
         </div>
 
-        <p className="mt-4 text-center text-sm leading-relaxed text-muted">
-          {t('myRewards.qrHint')}
+        <p className="qr-hint mt-4 flex items-start justify-center gap-2 text-2xs leading-relaxed text-muted">
+          <span className="mt-px shrink-0">
+            <Icon.Scan size={15} />
+          </span>
+          <span>{t('myRewards.qrHint')}</span>
         </p>
       </div>
     </Modal>
@@ -230,6 +334,27 @@ export function MyRewardsPage() {
         />
       </div>
 
+      {/*
+        ที่รับของรางวัลเหมือนกันทุกชิ้น จึงบอกครั้งเดียวเหนือรายการ ไม่ใช่ซ้ำในทุกการ์ด
+
+        ของเดิมข้อความนี้อยู่ในคอลัมน์ขวาของแต่ละการ์ด ซึ่งแคบเพราะมีรูปกว้าง 96px กินที่อยู่
+        ข้อความยาวกว่าความกว้างที่เหลือ เลยตัดลงสองบรรทัดและดันการ์ดให้สูงขึ้นทุกใบ
+        พอมีของรางวัลหลายชิ้นก็อ่านประโยคเดิมซ้ำ ๆ ลงไปเรื่อย ๆ โดยไม่ได้ข้อมูลเพิ่ม
+
+        ตรงนี้ได้ความกว้างเต็มหน้า ข้อความจึงจบในบรรทัดเดียวหรือสองบรรทัดสั้น ๆ
+        และขึ้นเฉพาะแท็บที่ยังรอรับของ เพราะของที่รับไปแล้วไม่ต้องรู้ว่าไปรับที่ไหน
+      */}
+      {status === 'pending' && items?.length > 0 && (
+        <div className="px-4 pb-3">
+          <p className="flex items-start gap-2 rounded-card bg-gold-wash px-3.5 py-2.5 text-2xs leading-relaxed text-gold-ink">
+            <span className="mt-px shrink-0">
+              <Icon.Pin size={15} />
+            </span>
+            <span>{t('myRewards.pickupHint')}</span>
+          </p>
+        </div>
+      )}
+
       {!items ? (
         <Spinner />
       ) : items.length === 0 ? (
@@ -245,63 +370,68 @@ export function MyRewardsPage() {
         />
       ) : (
         <ul className="space-y-3 px-4 pb-6">
-          {items.map((item) => (
-            <li key={item.id} className="card overflow-hidden">
-              <div className="flex gap-3 p-3">
-                <ImagePlaceholder src={item.image_url} className="h-24 w-24 shrink-0 rounded-[8px]" />
+          {items.map((item) => {
+            const received = item.status === 'received';
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex justify-end">
-                    <Badge className={item.status === 'received' ? 'bg-primary text-white' : 'bg-gold text-white'}>
-                      {t(item.status === 'received' ? 'myRewards.statusReceived' : 'myRewards.statusPending')}
-                    </Badge>
-                  </div>
+            return (
+              <li key={item.id} className="card overflow-hidden">
+                <div className="p-3">
+                  <div className="flex gap-3">
+                    <ImagePlaceholder src={item.image_url} className="h-24 w-24 shrink-0 rounded-[8px]" />
 
-                  <p className="mt-1 font-semibold leading-snug text-ink">{item.name}</p>
+                    <div className="min-w-0 flex-1">
+                      {/*
+                        ป้ายสถานะอยู่บรรทัดของตัวเอง ชิดซ้าย
 
-                  {item.status === 'received' ? (
-                    <>
+                        เคยลองเอาไปไว้บรรทัดเดียวกับชื่อเพื่อประหยัดที่ แต่บนเครื่องจริง
+                        ที่จอกว้าง 360px คอลัมน์นี้เหลือแค่ราว 196px พอหักป้ายกับช่องไฟแล้ว
+                        ชื่อเหลือที่ไม่ถึงครึ่ง คำว่า "กระเป๋าผ้าแคนวาส" เลยถูกตัดกลางคำ
+                        เป็น "กระเป๋าผ้าแค / นวาส" ซึ่งอ่านแล้วสะดุดกว่าการเสียไปหนึ่งบรรทัด
+                      */}
+                      <Badge className={received ? 'bg-primary text-white' : 'bg-gold text-white'}>
+                        {t(received ? 'myRewards.statusReceived' : 'myRewards.statusPending')}
+                      </Badge>
+
+                      <p className="mt-1 font-semibold leading-snug text-ink">{item.name}</p>
+
                       <p className="mt-1 text-2xs text-muted">
-                        {t('myRewards.receivedAt', { date: dateTime(item.received_at) })}
-                      </p>
-                      <p className="mt-1.5 text-sm text-slate">
-                        {t('myRewards.used')} : <b className="text-gold">{num(item.points_used)}</b>{' '}
-                        {t('common.points')}
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="mt-1 text-2xs text-muted">
-                        {t('myRewards.redeemedAt', { date: dateTime(item.redeemed_at) })}
+                        {received
+                          ? t('myRewards.receivedAt', { date: dateTime(item.received_at) })
+                          : t('myRewards.redeemedAt', { date: dateTime(item.redeemed_at) })}
                       </p>
 
                       {/* รหัสอ้างอิงโชว์บนการ์ดเลย เจ้าหน้าที่ขอดูได้โดยไม่ต้องให้กดเปิด QR
                           และใช้เป็นทางสำรองเวลากล้องอ่าน QR ไม่ติด */}
-                      <p className="mt-1 text-2xs font-semibold text-slate">
-                        {t('myRewards.refCode')} :{' '}
-                        <span className="tabular-nums font-normal">{item.ref_code}</span>
-                      </p>
+                      {!received && (
+                        <p className="mt-1 text-2xs font-semibold text-slate">
+                          {t('myRewards.refCode')}{' '}
+                          <span className="select-all font-normal tabular-nums">{item.ref_code}</span>
+                        </p>
+                      )}
 
-                      <p className="mt-1.5 text-sm text-slate">
-                        {t('myRewards.used')} : <b className="text-gold">{num(item.points_used)}</b>{' '}
+                      <p className="mt-1 text-sm text-slate">
+                        {t('myRewards.used')} <b className="text-gold">{num(item.points_used)}</b>{' '}
                         {t('common.points')}
                       </p>
+                    </div>
+                  </div>
 
-                      <div className="mt-2 flex justify-end">
-                        <button onClick={() => setQrFor(item)} className="btn-primary btn-sm">
-                          {t('myRewards.showQr')}
-                        </button>
-                      </div>
+                  {/*
+                    ปุ่มเต็มความกว้างของการ์ด ไม่ใช่วางคู่กับบรรทัดคะแนน
 
-                      <p className="mt-2 text-2xs leading-relaxed text-muted">
-                        {t('myRewards.pickupHint')}
-                      </p>
-                    </>
+                    วางคู่กันแล้วบนจอแคบ ปุ่มกินที่ไปราว 100px บรรทัด "ใช้ไป 800 คะแนน"
+                    เลยเหลือที่ไม่พอและตกบรรทัดเป็น "ใช้ไป 800 / คะแนน"
+                    ออกมาเต็มแถวแบบนี้กดง่ายกว่าด้วย เพราะเป็นสิ่งเดียวที่ต้องทำกับการ์ดนี้
+                  */}
+                  {!received && (
+                    <button onClick={() => setQrFor(item)} className="btn-primary btn-sm mt-2.5 w-full">
+                      {t('myRewards.showQr')}
+                    </button>
                   )}
                 </div>
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
 

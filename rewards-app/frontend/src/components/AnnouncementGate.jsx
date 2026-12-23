@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useEmployeeArea } from '../lib/useEmployeeArea';
 import { useLanguage } from '../lib/i18n';
 import { Icon } from './icons';
-import { ImagePlaceholder } from './ui';
+import { HeroImage } from './ui';
 import { dateTime } from '../lib/format';
 
 /**
@@ -139,10 +139,11 @@ export default function AnnouncementGate() {
           className="min-h-0 flex-1 overflow-y-auto px-5 py-4"
         >
           {current.image_url && (
-            <ImagePlaceholder
+            <HeroImage
               src={current.image_url}
-              alt=""
-              className="mb-4 aspect-[16/9] w-full rounded-card"
+              maxH="max-h-[34vh]"
+              ratio="aspect-[16/9]"
+              className="mb-4 rounded-card"
             />
           )}
 

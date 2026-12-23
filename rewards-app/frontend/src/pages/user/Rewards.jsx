@@ -3,12 +3,97 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import MobileShell from '../../components/MobileShell';
 import { RewardCard, TierTag } from '../../components/cards';
-import { ChipBar, EmptyState, ImagePlaceholder, Modal, SearchInput, Spinner, useToast } from '../../components/ui';
+import {
+  ChipBar,
+  EmptyState,
+  HeroImage,
+  Modal,
+  SearchInput,
+  Spinner,
+  useToast,
+} from '../../components/ui';
 import { Icon } from '../../components/icons';
 import { num } from '../../lib/format';
+import { copyText } from '../../lib/clipboard';
 import { pointsBadge } from '../../lib/tier';
 import { SpecialPointIcon } from '../../components/SpecialPoints';
 import { useLanguage } from '../../lib/i18n';
+import { CheerModal } from '../../components/Cheer';
+
+/**
+ * หน้าต่างยืนยันว่าแลกของรางวัลสำเร็จ
+ *
+ * ใช้หัวหน้าต่างชุดเดียวกับตอนลงทะเบียนกิจกรรมสำเร็จ (components/Cheer.jsx)
+ * ผู้ใช้จะได้รู้ทันทีว่าเป็นข่าวดีแบบเดียวกัน โดยไม่ต้องอ่านตัวหนังสือก่อน
+ *
+ * สามอย่างที่หน้าต่างนี้ต้องตอบให้ครบ เรียงตามที่ผู้ใช้อยากรู้
+ * 1. แลกอะไรไป ใช้ไปเท่าไหร่     อยู่ในบรรทัดรองของหัวหน้าต่าง
+ * 2. รหัสอ้างอิงคืออะไร           กล่องใหญ่กลางหน้าต่าง พร้อมปุ่มคัดลอก
+ * 3. ไปรับของที่ไหน              ป้ายสีเหลืองใต้รหัส
+ *
+ * ของเดิมบอกแค่ข้อ 3 เป็นตัวหนังสือสีส้มลอย ๆ ส่วนรหัสอ้างอิงที่เซิร์ฟเวอร์
+ * สร้างมาให้ถูกทิ้งไปเฉย ๆ ทั้งที่เป็นสิ่งที่ต้องใช้ตอนไปรับของจริง
+ *
+ * export ไว้เพื่อให้หยิบไปเปิดดูเดี่ยว ๆ ได้ (ดู preview-success-dialog.html)
+ * โดยไม่ต้องแลกของรางวัลจริงทุกครั้งที่อยากเช็กหน้าตา
+ */
+export function RedeemSuccess({ result, onClose, t }) {
+  const toast = useToast();
+
+  async function copyRef() {
+    const copied = await copyText(result.refCode);
+    // บอกผลตามจริงเสมอ ของเดิมพลาดแล้วเงียบ ผู้ใช้กดซ้ำหลายครั้งโดยไม่รู้ว่าเกิดอะไรขึ้น
+    toast(t(copied ? 'myRewards.copied' : 'common.copyFailed'), copied ? 'primary' : 'dark');
+  }
+
+  const unit = result.special ? t('points.special') : t('common.points');
+
+  return (
+    <CheerModal
+      onClose={onClose}
+      title={t('rewards.successTitle')}
+      note={result.name}
+      badge={t('rewards.successUsed', { points: num(result.points), unit })}
+    >
+      {/*
+        รหัสอ้างอิงเป็นพระเอกของหน้าต่างนี้ จึงตัวใหญ่และเว้นระยะตัวอักษรให้อ่านทีละตัวได้
+        tabular-nums บังคับให้ตัวเลขกว้างเท่ากัน รหัสจะได้ไม่ดูเบี้ยว
+        หน้าตาเหมือนกล่องรหัสในหน้าของรางวัลของฉัน (MyStuff) ผู้ใช้จะได้จำได้ว่าคืออันเดียวกัน
+      */}
+      <div className="flex items-center gap-3 rounded-[14px] border border-line bg-page/60 px-4 py-3">
+        <div className="min-w-0 flex-1 text-left">
+          <p className="text-2xs text-muted">{t('myRewards.refCode')}</p>
+          <p className="select-all truncate text-[17px] font-bold tracking-wide tabular-nums text-ink">
+            {result.refCode}
+          </p>
+        </div>
+        <button
+          onClick={copyRef}
+          aria-label={t('myRewards.copy')}
+          className="flex shrink-0 items-center gap-1 rounded-pill bg-white px-3 py-2 text-2xs font-semibold text-primary shadow-card hover:bg-primary-wash"
+        >
+          <Icon.Copy size={16} />
+          {t('myRewards.copyShort')}
+        </button>
+      </div>
+
+      {/*
+        ที่รับของรางวัลเป็นสิ่งที่ต้องทำต่อ ไม่ใช่คำเตือน จึงใช้ป้ายสีเหลืองอ่อนมีไอคอนกำกับ
+        ของเดิมเป็นตัวหนังสือสีส้มลอย ๆ กลางหน้าต่าง ซึ่งอ่านเหมือนข้อความแจ้งเตือนว่ามีอะไรผิด
+      */}
+      <div className="mt-3 flex items-start gap-2.5 rounded-[14px] bg-gold-wash px-4 py-3 text-left">
+        <span className="mt-0.5 shrink-0 text-gold">
+          <Icon.Pin size={17} />
+        </span>
+        <p className="text-[13px] leading-relaxed text-gold-ink">{t('rewards.successHint')}</p>
+      </div>
+
+      <Link to="/my-rewards" className="btn-primary mt-4 w-full">
+        {t('rewards.goMyRewards')}
+      </Link>
+    </CheerModal>
+  );
+}
 
 export default function Rewards() {
   const toast = useToast();
@@ -43,7 +128,18 @@ export default function Rewards() {
     try {
       const res = await api.redeem(reward.id);
       setActive(null);
-      setSuccess(res.refCode);
+
+      /*
+        เซิร์ฟเวอร์ส่งกลับมาแค่รหัสอ้างอิง แต่ฝั่งนี้ถือข้อมูลของรางวัลที่เพิ่งกดอยู่แล้ว
+        จึงเก็บชื่อกับคะแนนที่ใช้ไปติดไปด้วย หน้าต่างยืนยันจะได้บอกได้ว่า
+        "แลกอะไรไป ใช้ไปเท่าไหร่" ไม่ใช่แค่บอกว่าสำเร็จแล้วลอย ๆ
+      */
+      setSuccess({
+        refCode: res.refCode,
+        name: reward.name,
+        points: reward.points,
+        special: reward.point_kind === 'special',
+      });
       load();
     } catch (err) {
       toast(err.message);
@@ -106,7 +202,18 @@ export default function Rewards() {
       ) : data.rewards.length === 0 ? (
         <EmptyState icon={Icon.Gift} title={t('rewards.empty')} hint={t('rewards.emptyHint')} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 px-4 pb-6">
+        /*
+          จำนวนคอลัมน์เดินตามความกว้างที่เหลือจริง ไม่ได้ล็อกไว้ที่สองเสมอ
+
+          บนจอ 320px การ์ดในกริดสองคอลัมน์กว้างแค่ราว 145px หักระยะขอบแล้วเหลือ 121px
+          ซึ่งไม่พอให้บรรทัดคะแนนอยู่บรรทัดเดียว คำว่า "คะแนนพิเศษ" ตกบรรทัด
+          และจำนวนสิทธิ์คงเหลือถูกตัดหายไปครึ่งคำ
+
+          minmax(150px,1fr) แปลว่าคอลัมน์ต้องกว้างอย่างน้อย 150px ถึงจะยอมแบ่ง
+          จอแคบจึงเหลือคอลัมน์เดียวโดยอัตโนมัติ การ์ดได้ความกว้างเต็มและอ่านครบ
+          จอปกติยังได้สองคอลัมน์เหมือนเดิม ไม่ต้องตั้งจุดตัดเป็นตัวเลขตายตัว
+        */
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 px-4 pb-6">
           {data.rewards.map((reward) => (
             <RewardCard
               key={reward.id}
@@ -122,27 +229,27 @@ export default function Rewards() {
       )}
 
       {/* รายละเอียดของรางวัล */}
-      <Modal open={!!active} onClose={() => setActive(null)}>
+      {/*
+        size="sm" เท่ากับหน้าต่างอื่นทั้งแอป (แลกสำเร็จ, QR รับของ, ลงทะเบียนสำเร็จ)
+
+        ของเดิมเป็น md ซึ่งกว้าง 448px ขณะที่ตัวแอปครอบไว้ที่ 480px หน้าต่างจึงเกือบเต็ม
+        คอลัมน์ของแอป ดูเป็นแผ่นกว้างมากกว่าเป็นหน้าต่างที่ลอยขึ้นมา
+      */}
+      <Modal open={!!active} onClose={() => setActive(null)} size="sm">
         {active && (
           <>
-            {/* ใช้สัดส่วน 4:3 เท่ากับตอนครอปตอนอัปโหลด และ object-contain ให้เห็นสินค้าทั้งชิ้น
-                ไม่ใช่ความสูงคงที่แล้วครอป ซึ่งทำให้รูปดูถูกซูมเข้าไป */}
             <div className="relative bg-[#F2F5F6]">
-              <ImagePlaceholder
-                src={active.image_url}
-                className="aspect-[4/3] max-h-[46vh] w-full"
-                fit="contain"
-              />
+              <HeroImage src={active.image_url} maxH="max-h-[38vh]" />
               {active.min_tier && active.min_tier !== 'Member' && (
                 <span className="absolute left-3 top-3">
                   <TierTag tier={active.min_tier} />
                 </span>
               )}
             </div>
-            <div className="p-5">
+            <div className="p-4">
               <div className="flex items-start gap-2">
-                <h2 className="flex-1 text-xl font-bold leading-snug text-ink">{active.name}</h2>
-                <button onClick={() => toggleFavorite(active)} className="text-primary" aria-label={t('favorite.label')}>
+                <h2 className="flex-1 text-lg font-bold leading-snug text-ink">{active.name}</h2>
+                <button onClick={() => toggleFavorite(active)} className="tap text-primary" aria-label={t('favorite.label')}>
                   <Icon.Heart size={22} filled={active.favorite} />
                 </button>
               </div>
@@ -169,9 +276,14 @@ export default function Rewards() {
                 </p>
                 <span className="text-sm text-muted">{t('rewards.stock', { count: active.stock })}</span>
               </div>
-              <p className="mt-1 text-sm text-muted">
-                {t('rewards.yourPointsIs', { points: num(activeBalance) })}
-                {activeSpecial && ` (${t('points.special')})`}
+              {/*
+                ของเดิมได้ออกมาเป็น "(คะแนนของคุณ : 5 คะแนน) (คะแนนพิเศษ)"
+                เพราะคำแปลมีวงเล็บติดมาอยู่แล้ว แล้วโค้ดยังต่อวงเล็บชนิดคะแนนเข้าไปอีกชุด
+                ถอดวงเล็บออกจากคำแปล เหลือต่อท้ายด้วยชนิดคะแนนชุดเดียว
+              */}
+              <p className="mt-1 text-2xs text-muted">
+                {t('rewards.yourPointsIs', { points: num(activeBalance) })}{' '}
+                {activeSpecial ? t('points.special') : t('common.points')}
               </p>
 
               {active.days_left !== null && active.days_left !== undefined && (
@@ -184,32 +296,45 @@ export default function Rewards() {
               )}
 
               {active.description && (
-                <section className="mt-4">
-                  <h3 className="font-semibold text-ink">{t('rewards.details')}</h3>
-                  <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-slate">
+                <section className="mt-3.5">
+                  <h3 className="text-sm font-semibold text-ink">{t('rewards.details')}</h3>
+                  <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate">
                     {active.description}
                   </p>
                 </section>
               )}
               {active.how_to && (
-                <section className="mt-4">
-                  <h3 className="font-semibold text-ink">{t('rewards.howTo')}</h3>
-                  <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-slate">{active.how_to}</p>
+                <section className="mt-3.5">
+                  <h3 className="text-sm font-semibold text-ink">{t('rewards.howTo')}</h3>
+                  <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate">{active.how_to}</p>
                 </section>
               )}
               {active.conditions && (
-                <section className="mt-4">
-                  <h3 className="font-semibold text-ink">{t('rewards.conditions')}</h3>
-                  <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-slate">
+                <section className="mt-3.5">
+                  <h3 className="text-sm font-semibold text-ink">{t('rewards.conditions')}</h3>
+                  <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate">
                     {active.conditions}
                   </p>
                 </section>
               )}
 
+            </div>
+
+            {/*
+              ปุ่มแลกยึดติดขอบล่างของหน้าต่าง ไม่ได้ไหลไปอยู่ท้ายเนื้อหา
+
+              ของรางวัลที่มีทั้งรายละเอียด วิธีรับ และเงื่อนไข ทำให้เนื้อหายาวเกินจอเตี้ย
+              ของเดิมต้องเลื่อนลงไปจนสุดก่อนถึงจะเจอปุ่ม ทั้งที่เป็นสิ่งเดียวที่เปิดหน้าต่างนี้มาทำ
+              ตอนนี้ปุ่มอยู่ให้เห็นตลอด ส่วนที่เลื่อนคือเนื้อหาอ่านประกอบเท่านั้น
+
+              sticky ทำงานได้เพราะกรอบของ Modal ตั้ง overflow-y เป็น auto อยู่แล้ว
+              เนื้อหาที่สั้นพอจนไม่ต้องเลื่อน ปุ่มก็วางต่อท้ายตามปกติ ไม่ลอยทับอะไร
+            */}
+            <div className="sticky bottom-0 border-t border-line bg-white px-4 pb-4 pt-3">
               <button
                 onClick={() => redeem(active)}
                 disabled={active.locked || notEnough || active.stock <= 0}
-                className="btn-primary mt-6 w-full"
+                className="btn-primary w-full"
               >
                 {active.locked ? (
                   <>
@@ -228,19 +353,7 @@ export default function Rewards() {
         )}
       </Modal>
 
-      {/* แลกสำเร็จ */}
-      <Modal open={!!success} onClose={() => setSuccess(null)} size="sm">
-        <div className="px-6 py-8 text-center">
-          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-primary text-white">
-            <Icon.Check size={32} />
-          </span>
-          <h2 className="mt-4 text-xl font-bold text-ink">{t('rewards.successTitle')}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-gold">{t('rewards.successHint')}</p>
-          <Link to="/my-rewards" className="btn-primary mt-6 w-full">
-            {t('rewards.goMyRewards')}
-          </Link>
-        </div>
-      </Modal>
+      {success && <RedeemSuccess result={success} onClose={() => setSuccess(null)} t={t} />}
     </MobileShell>
   );
 }

@@ -8,6 +8,8 @@ export default {
   'common.seeAll': 'ดูทั้งหมด',
   'common.all': 'ทั้งหมด',
   'common.copy': 'คัดลอก',
+  'common.copied': 'คัดลอกแล้ว',
+  'common.copyFailed': 'คัดลอกอัตโนมัติไม่ได้ กดค้างที่ข้อความเพื่อคัดลอกเอง',
   'common.notifications': 'การแจ้งเตือน',
   'common.language': 'ภาษา',
   'common.cancel': 'ยกเลิก',
@@ -77,6 +79,7 @@ export default {
   'events.openDetails': 'ดูรายละเอียด {{title}}',
   'events.registerSuccess': 'ลงทะเบียนเรียบร้อยแล้ว',
   'events.voteSuccess': 'โหวตเรียบร้อยแล้ว',
+  'events.successNote': 'คะแนนเข้าบัญชีของคุณเรียบร้อยแล้ว',
   'events.earnedPoints': 'ได้รับ {{points}} คะแนน',
   'events.earnedSpecial': 'ได้รับ {{points}} คะแนนพิเศษ',
 
@@ -104,7 +107,7 @@ export default {
   'rewards.remaining': 'เหลือ {{count}} สิทธิ์',
   'rewards.stock': 'คงเหลือ : {{count}}',
   'rewards.needMore': '*สะสมเพิ่มอีก {{points}} คะแนน',
-  'rewards.yourPointsIs': '(คะแนนของคุณ : {{points}} คะแนน)',
+  'rewards.yourPointsIs': 'คะแนนของคุณ {{points}}',
   'rewards.details': 'รายละเอียด',
   'rewards.howTo': 'วิธีการรับรางวัล',
   'rewards.conditions': 'เงื่อนไขการแลกรางวัล',
@@ -113,6 +116,7 @@ export default {
   'rewards.successHint':
     'กรุณาติดต่อรับของรางวัลได้ที่ฝ่ายบริหารงานทั่วไปและทรัพยากรบุคคล (GA&ER)',
   'rewards.goMyRewards': 'ของรางวัลของฉัน',
+  'rewards.successUsed': 'ใช้ไป {{points}} {{unit}}',
 
   /* โปรไฟล์ */
   'profile.title': 'โปรไฟล์',
@@ -182,10 +186,13 @@ export default {
   'myRewards.showQr': 'QR CODE',
   'myRewards.qrTitle': 'QR สำหรับรับของรางวัล',
   'myRewards.qrExpiresIn': 'QR นี้จะหมดอายุในเวลาที่เหลือ แตะเพื่อขอรหัสใหม่',
+  'myRewards.qrExpiresLabel': 'หมดอายุใน',
+  'myRewards.qrRenew': 'ขอรหัสใหม่',
   'myRewards.qrHint': 'กรุณานำ QR CODE ไปแสดงให้เจ้าหน้าที่แสกนเพื่อรับของ',
   'myRewards.qrExpired': 'QR หมดอายุแล้ว แตะเพื่อขอรหัสใหม่',
   'myRewards.copied': 'คัดลอกรหัสอ้างอิงแล้ว',
   'myRewards.copy': 'คัดลอกรหัสอ้างอิง',
+  'myRewards.copyShort': 'คัดลอก',
   'myRewards.qrImageAlt': 'QR CODE สำหรับรับของรางวัล',
 
   /* การแจ้งเตือน */
@@ -296,7 +303,7 @@ export default {
   /* หน้าต่างแจ้งปัญหาตำแหน่ง */
   'events.tryAgain': 'ลองอีกครั้ง',
   'events.outsideVenueTitle': 'คุณไม่ได้อยู่ในพื้นที่จัดงาน',
-  'events.outsideVenueDetail': 'ตอนนี้คุณอยู่ห่างจากจุดจัดงานประมาณ {{distance}}',
+  'events.outsideVenueDetail': 'ตอนนี้คุณอยู่ห่างจากจุดจัดงานประมาณ',
   'events.outsideVenueHint': 'กรุณาเข้ามาในบริเวณงานก่อน แล้วกดลงทะเบียนอีกครั้ง',
   'events.locationDeniedTitle': 'ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง',
   'events.locationDeniedHint':
@@ -304,7 +311,7 @@ export default {
   'events.locationUnavailableTitle': 'หาตำแหน่งของคุณไม่ได้',
   'events.locationUnavailableHint':
     'เปิด GPS ของเครื่อง หรือเดินออกไปที่โล่งสักครู่ แล้วลองใหม่',
-  'events.locationInsecureTitle': 'ระบบยังเปิดผ่าน https ไม่ได้',
+  'events.locationInsecureTitle': 'เกิดข้อผิดพลาด',
 
   /* ประชาสัมพันธ์ */
   'pr.title': 'ประชาสัมพันธ์',

@@ -5,6 +5,7 @@ import MobileShell from '../../components/MobileShell';
 import { Icon } from '../../components/icons';
 import { Notice, Spinner, useToast } from '../../components/ui';
 import { countdown } from '../../lib/format';
+import { copyText } from '../../lib/clipboard';
 import { useT } from '../../lib/i18n';
 
 /* ---------- แท็บ QR ของฉัน ---------- */
@@ -136,6 +137,13 @@ function Scanner() {
   }
 
   // เลือกรูปจากอัลบั้มแล้วอ่านโค้ดจากรูปนั้น
+  async function copyResult() {
+    const copied = await copyText(result);
+    // เดิมเรียก navigator.clipboard?.writeText เฉย ๆ บนหน้า http ตัวนั้นเป็น undefined
+    // ปุ่มจึงไม่ทำอะไรเลยและไม่มีข้อความบอก ตอนนี้มีวิธีสำรองและบอกผลตามจริง
+    toast(t(copied ? 'common.copied' : 'common.copyFailed'), copied ? 'primary' : 'dark');
+  }
+
   async function readFromFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -197,8 +205,8 @@ function Scanner() {
         {result && (
           <div className="rounded-[10px] bg-primary-wash p-3">
             <p className="text-2xs text-muted">{t('qr.result')}</p>
-            <p className="mt-1 break-all text-sm font-medium text-ink">{result}</p>
-            <button onClick={() => navigator.clipboard?.writeText(result)} className="btn-ghost btn-sm mt-3 w-full">
+            <p className="mt-1 select-all break-all text-sm font-medium text-ink">{result}</p>
+            <button onClick={copyResult} className="btn-ghost btn-sm mt-3 w-full">
               <Icon.Copy size={16} /> {t('common.copy')}
             </button>
           </div>

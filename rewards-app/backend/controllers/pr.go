@@ -43,7 +43,7 @@ const visiblePr = `
 
 // prFields คือคอลัมน์ที่ฝั่งพนักงานต้องใช้ ดึงชุดเดียวกันทั้งหน้ารายการและหน้ารายละเอียด
 const prFields = `
-	a.id, a.title, a.summary, a.body, a.image_url, a.kind, a.category,
+	a.id, a.title, a.summary, a.body, a.image_url, a.cover_url, a.kind, a.category,
 	a.video_url, a.video_kind, a.video_seconds,
 	a.points, a.read_seconds, a.watch_percent,
 	a.link_url, a.link_label, a.file_url, a.file_name,
@@ -517,7 +517,7 @@ func PrClaim(w http.ResponseWriter, r *http.Request) {
 // AdminPrList ส่งข่าวประชาสัมพันธ์ทั้งหมดพร้อมยอดคนที่รับคะแนนไปแล้ว
 func AdminPrList(w http.ResponseWriter, r *http.Request) {
 	rows, err := store.Query(`
-		SELECT a.id, a.title, a.summary, a.body, a.image_url, a.status,
+		SELECT a.id, a.title, a.summary, a.body, a.image_url, a.cover_url, a.status,
 		       a.kind, a.category, a.video_url, a.video_kind, a.video_seconds,
 		       a.points, a.read_seconds, a.watch_percent,
 		       a.starts_at, a.ends_at, a.created_at,
@@ -543,6 +543,7 @@ type prBody struct {
 	Summary      *string `json:"summary"`
 	Body         *string `json:"body"`
 	ImageURL     *string `json:"imageUrl"`
+	CoverURL     *string `json:"coverUrl"`
 	Kind         *string `json:"kind"`
 	Category     *string `json:"category"`
 	VideoURL     *string `json:"videoUrl"`
@@ -624,17 +625,18 @@ func AdminCreatePr(w http.ResponseWriter, r *http.Request) {
 
 	row, err := store.QueryOne(`
 		INSERT INTO announcements
-		  (channel, title, summary, body, image_url, kind, category,
+		  (channel, title, summary, body, image_url, cover_url, kind, category,
 		   video_url, video_kind, video_seconds,
 		   points, read_seconds, watch_percent,
 		   status, starts_at, ends_at, require_ack)
-		VALUES ('pr', $1, COALESCE($2,''), COALESCE($3,''), $4,
-		        COALESCE($5::varchar,'text'), COALESCE($6::varchar,'news'),
-		        $7, COALESCE($8::varchar,'upload'), COALESCE($9::int,0),
-		        COALESCE($10::int,0), COALESCE($11::int,30), COALESCE($12::int,90),
-		        COALESCE($13::varchar,'published'), $14::date, $15::date, false)
+		VALUES ('pr', $1, COALESCE($2,''), COALESCE($3,''), $4, $5,
+		        COALESCE($6::varchar,'text'), COALESCE($7::varchar,'news'),
+		        $8, COALESCE($9::varchar,'upload'), COALESCE($10::int,0),
+		        COALESCE($11::int,0), COALESCE($12::int,30), COALESCE($13::int,90),
+		        COALESCE($14::varchar,'published'), $15::date, $16::date, false)
 		RETURNING *`,
-		strings.TrimSpace(*body.Title), body.Summary, body.Body, emptyToNull(body.ImageURL),
+		strings.TrimSpace(*body.Title), body.Summary, body.Body,
+		emptyToNull(body.ImageURL), emptyToNull(body.CoverURL),
 		body.Kind, body.Category,
 		emptyToNull(body.VideoURL), body.VideoKind, body.VideoSeconds,
 		body.Points, body.ReadSeconds, body.WatchPercent,
@@ -680,23 +682,25 @@ func AdminUpdatePr(w http.ResponseWriter, r *http.Request) {
 		  body          = COALESCE($4, body),
 		  image_url     = CASE WHEN $5::text IS NULL THEN image_url
 		                       WHEN $5 = '' THEN NULL ELSE $5 END,
-		  kind          = COALESCE($6, kind),
-		  category      = COALESCE($7, category),
-		  video_url     = CASE WHEN $8::text IS NULL THEN video_url
-		                       WHEN $8 = '' THEN NULL ELSE $8 END,
-		  video_kind    = COALESCE($9, video_kind),
-		  video_seconds = CASE WHEN $8::text IS NOT NULL AND $8 IS DISTINCT FROM video_url
-		                       THEN COALESCE($10::int, 0)
-		                       ELSE COALESCE($10::int, video_seconds) END,
-		  points        = COALESCE($11::int, points),
-		  read_seconds  = COALESCE($12::int, read_seconds),
-		  watch_percent = COALESCE($13::int, watch_percent),
-		  status        = COALESCE($14, status),
-		  starts_at     = COALESCE($15::date, starts_at),
-		  ends_at       = COALESCE($16::date, ends_at)
+		  cover_url     = CASE WHEN $6::text IS NULL THEN cover_url
+		                       WHEN $6 = '' THEN NULL ELSE $6 END,
+		  kind          = COALESCE($7, kind),
+		  category      = COALESCE($8, category),
+		  video_url     = CASE WHEN $9::text IS NULL THEN video_url
+		                       WHEN $9 = '' THEN NULL ELSE $9 END,
+		  video_kind    = COALESCE($10, video_kind),
+		  video_seconds = CASE WHEN $9::text IS NOT NULL AND $9 IS DISTINCT FROM video_url
+		                       THEN COALESCE($11::int, 0)
+		                       ELSE COALESCE($11::int, video_seconds) END,
+		  points        = COALESCE($12::int, points),
+		  read_seconds  = COALESCE($13::int, read_seconds),
+		  watch_percent = COALESCE($14::int, watch_percent),
+		  status        = COALESCE($15, status),
+		  starts_at     = COALESCE($16::date, starts_at),
+		  ends_at       = COALESCE($17::date, ends_at)
 		WHERE id = $1 AND channel = 'pr'
 		RETURNING *`,
-		id, body.Title, body.Summary, body.Body, body.ImageURL,
+		id, body.Title, body.Summary, body.Body, body.ImageURL, body.CoverURL,
 		body.Kind, body.Category, body.VideoURL, body.VideoKind, body.VideoSeconds,
 		body.Points, body.ReadSeconds, body.WatchPercent,
 		body.Status, nullDate(body.StartsAt), nullDate(body.EndsAt))
